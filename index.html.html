@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Identificador de Margem — SIAPE e INSS</title>
+<style>
+  :root{
+    --bg:#f5f7f8; --surface:#ffffff; --ink:#18242b; --muted:#5b6b75; --line:#d9e1e5;
+    --brand:#0f5c6e; --brand-dk:#0a4452; --ok:#1d7a46; --ok-bg:#e6f4ec;
+    --warn:#8a5a00; --warn-bg:#fff4d6; --err:#a32626; --err-bg:#fdeaea; --info-bg:#e6f1f4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;display:flex;min-height:100vh}
+  nav{width:230px;background:var(--brand-dk);color:#e8f1f3;padding:22px 16px;flex-shrink:0}
+  nav h1{font-size:16px;line-height:1.3;margin:0 0 22px;font-weight:650}
+  nav a{display:block;padding:9px 12px;border-radius:6px;color:#bcd3d9;text-decoration:none;font-size:14px}
+  nav a.on{background:rgba(255,255,255,.14);color:#fff}
+  nav a.off{opacity:.55;cursor:default}
+  main{flex:1;padding:28px;max-width:980px}
+  h2{margin:0 0 4px;font-size:22px}
+  .sub{margin:0 0 22px;color:var(--muted);font-size:14px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:18px}
+  .card h3{margin:0 0 12px;font-size:15px}
+  .drop{display:block;border:2px dashed #9db4bc;border-radius:10px;padding:34px 18px;text-align:center;cursor:pointer;background:#fafcfc;transition:background .15s,border-color .15s}
+  .drop:hover,.drop:focus-within{border-color:var(--brand);background:var(--info-bg)}
+  .drop.over{border-color:var(--brand);background:var(--info-bg);border-style:solid}
+  .drop strong{display:block;font-size:16px;margin-bottom:4px}
+  .drop span{color:var(--muted);font-size:13px}
+  .drop input{position:absolute;width:1px;height:1px;opacity:0}
+  .status{margin-top:14px;padding:11px 14px;border-radius:8px;font-size:14px;background:var(--info-bg);color:var(--brand-dk)}
+  .status.ok{background:var(--ok-bg);color:var(--ok)}
+  .status.warn{background:var(--warn-bg);color:var(--warn)}
+  .status.err{background:var(--err-bg);color:var(--err)}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  button{font:inherit;font-size:14px;padding:9px 16px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  button.primary:hover:not(:disabled){background:var(--brand-dk)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button:focus-visible,a:focus-visible,.drop:focus-within{outline:3px solid #f0a81d;outline-offset:2px}
+  .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:12px;display:none}
+  .bar.show{display:block}
+  .bar i{display:block;height:100%;width:0;background:var(--brand);transition:width .2s}
+  dl{display:grid;grid-template-columns:200px 1fr;gap:8px 14px;margin:0;font-size:14px}
+  dt{color:var(--muted)}
+  dd{margin:0;word-break:break-all}
+  ul.errs{margin:0;padding-left:18px;font-size:14px;color:var(--err)}
+  ul.errs.none{color:var(--muted);list-style:none;padding:0}
+  textarea{width:100%;font:13px/1.45 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:12px;background:#fafcfc;color:var(--ink);resize:vertical}
+  .note{margin:10px 0 0;font-size:12px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  td.num{text-align:right;white-space:nowrap}
+  .neg{color:var(--err);font-weight:600}
+  .badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px}
+  .b-ok{background:var(--ok-bg);color:var(--ok)} .b-info{background:var(--info-bg);color:var(--brand-dk)} .b-warn{background:var(--warn-bg);color:var(--warn)}
+  .orig{color:var(--muted);font-size:12px;word-break:break-word}
+  .scroll{overflow-x:auto}
+  input.val,.cfg input{font:inherit;padding:6px 8px;border:1px solid #b9c8ce;border-radius:6px;background:#fff;color:var(--ink)}
+  input.val{width:130px;text-align:right}
+  input[aria-invalid=true]{border-color:var(--err);background:var(--err-bg)}
+  .cfg{margin-bottom:14px;font-size:14px}
+  .cfg .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+  .cfg label{font-size:13px;color:var(--muted)} .cfg input{width:100%;margin-top:3px}
+  h3.sec{margin:20px 0 8px;font-size:14px}
+  ul.alerts{margin:12px 0 0;padding:10px 14px 10px 30px;background:var(--warn-bg);color:var(--warn);border-radius:8px;font-size:14px}
+  ul.alerts.info{background:var(--info-bg);color:var(--brand-dk)}
+  ul.alerts.stop{background:var(--err-bg);color:var(--err);font-weight:600;border:1px solid var(--err)}
+  /* Resultado simplificado para o atendente (INSS) */
+  .hero{border-radius:10px;padding:18px;text-align:center;font-size:30px;font-weight:800;letter-spacing:.5px;margin-top:14px}
+  .hero.ok{background:var(--ok-bg);color:var(--ok);border:2px solid var(--ok)}
+  .hero.no{background:var(--err-bg);color:var(--err);border:2px solid var(--err)}
+  .hero.chk{background:var(--warn-bg);color:var(--warn);border:2px solid var(--warn)}
+  .hero small{display:block;font-size:14px;font-weight:600;margin-top:6px;letter-spacing:0}
+  .mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
+  .mod{border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center;background:#fafcfc;color:var(--muted)}
+  .mod .l{font-size:14px;font-weight:600}
+  .mod .v{display:block;font-size:26px;font-weight:700;color:var(--ink);margin-top:4px}
+  .mod .n{display:block;font-size:12px;margin-top:2px}
+  .mod.on{border:2px solid var(--ok);background:var(--ok-bg);color:var(--ok)}
+  .mod.on .v{color:var(--ok);font-size:32px}
+  .mod.neg .v{color:var(--err)}
+  ul.avisos{list-style:none;margin:12px 0 0;padding:0;font-size:14px}
+  ul.avisos li{padding:8px 12px;border-radius:7px;background:var(--warn-bg);color:var(--warn);margin-top:6px}
+  ul.avisos li.red{background:var(--err-bg);color:var(--err);font-weight:600}
+  details.det{margin-top:16px}
+  details.det>summary{display:inline-block;cursor:pointer;padding:9px 16px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:14px;font-weight:600}
+  details.det[open]>summary{margin-bottom:6px}
+  .cfg select{width:100%;margin-top:3px;font:inherit;padding:6px 8px;border:1px solid #b9c8ce;border-radius:6px;background:#fff;color:var(--ink)}
+  input.val.txt{width:100%;max-width:300px;text-align:left}
+  img.prev{max-width:100%;max-height:260px;margin-top:14px;border:1px solid var(--line);border-radius:6px;display:none}
+  @media(max-width:720px){
+    body{flex-direction:column}
+    nav{width:100%;padding:14px}
+    nav h1{margin-bottom:10px}
+    nav a{display:inline-block}
+    main{padding:18px}
+    dl{grid-template-columns:1fr;gap:2px}
+    dt{margin-top:8px}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav aria-label="Menu principal">
+  <h1>Identificador de Margem<br>SIAPE e INSS</h1>
+  <a class="on" href="#importacao" aria-current="page">Importação</a>
+  <a class="off" aria-disabled="true">Módulo SIAPE</a>
+  <a class="off" aria-disabled="true">Módulo INSS</a>
+  <a class="off" aria-disabled="true">Histórico</a>
+  <a class="off" aria-disabled="true">Regras</a>
+</nav>
+ 
+<main id="importacao">
+  <h2>Importação e diagnóstico</h2>
+  <p class="sub">Etapa 4 de 6. Selecione o extrato do cliente (PDF, PNG ou JPG). O arquivo é lido somente neste navegador e não é enviado a nenhum serviço.</p>
+ 
+  <section class="card" aria-labelledby="t-imp">
+    <h3 id="t-imp">Arquivo do extrato</h3>
+    <label class="drop" id="drop" for="fileInput">
+      <strong>Clique para selecionar ou arraste o arquivo até aqui</strong>
+      <span>Formatos aceitos: PDF, PNG, JPG e JPEG</span>
+      <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg">
+    </label>
+ 
+    <div class="status" id="status" role="status" aria-live="polite">Aguardando arquivo.</div>
+    <div class="bar" id="bar" aria-hidden="true"><i id="barFill"></i></div>
+    <img class="prev" id="prev" alt="Pré-visualização da imagem selecionada">
+ 
+    <div class="actions">
+      <button class="primary" id="btnProcess" disabled>Processar documento</button>
+      <button id="btnReplace" disabled>Selecionar outro arquivo</button>
+      <button id="btnClear" disabled>Remover arquivo</button>
+    </div>
+  </section>
+ 
+  <section class="card" aria-labelledby="t-diag">
+    <h3 id="t-diag">Diagnóstico</h3>
+    <dl>
+      <dt>Nome do arquivo</dt><dd id="dName">—</dd>
+      <dt>Tamanho</dt><dd id="dSize">—</dd>
+      <dt>Tipo MIME informado</dt><dd id="dMime">—</dd>
+      <dt>Formato detectado</dt><dd id="dSig">—</dd>
+      <dt>Páginas (PDF)</dt><dd id="dPages">—</dd>
+      <dt>Método de leitura</dt><dd id="dMethod">—</dd>
+      <dt>Confiança do OCR</dt><dd id="dConf">—</dd>
+      <dt>Estado da importação</dt><dd id="dImport">Nenhum arquivo</dd>
+      <dt>Estado do processamento</dt><dd id="dProc">Não iniciado</dd>
+      <dt>Erros encontrados</dt>
+      <dd><ul class="errs none" id="dErrs"><li>Nenhum erro.</li></ul></dd>
+    </dl>
+  </section>
+ 
+  <section class="card" aria-labelledby="t-txt">
+    <h3 id="t-txt">Texto extraído para conferência</h3>
+    <textarea id="out" readonly rows="14" placeholder="O texto lido do documento aparece aqui depois do processamento."></textarea>
+    <p class="note">PDF.js e Tesseract.js são carregados de cdnjs.cloudflare.com. Na primeira leitura por OCR, o idioma português também é baixado. O conteúdo do documento é processado neste navegador e não é enviado a nenhum servidor.</p>
+  </section>
+  <section class="card" aria-labelledby="t-siape">
+    <h3 id="t-siape">Identificador de margem SIAPE</h3>
+    <details class="cfg"><summary>Regras e percentuais (editáveis nesta sessão)</summary>
+      <div class="g">
+        <label>Empréstimos (%)<input id="cfgEmp" type="number" step="0.01" min="0"></label>
+        <label>Cartão (%)<input id="cfgCar" type="number" step="0.01" min="0"></label>
+        <label>Cartão benefício (%)<input id="cfgBen" type="number" step="0.01" min="0"></label>
+        <label>Margem global (%)<input id="cfgGlob" type="number" step="0.01" min="0"></label>
+        <label>Divisor da base (%)<input id="cfgDiv" type="number" step="0.01" min="0.01"></label>
+      </div>
+    </details>
+    <div class="actions"><button class="primary" id="btnSiape" disabled>Identificar margem SIAPE</button></div>
+    <div id="siapeOut"></div>
+  </section>
+  <section class="card" aria-labelledby="t-inss">
+    <h3 id="t-inss">Identificador de margem INSS</h3>
+    <details class="cfg"><summary>Regras e percentuais (salvas neste navegador)</summary>
+      <div class="g">
+        <label>Regra a aplicar<select id="inRegra"><option value="auto">Automática (pelo tipo identificado)</option><option value="demais">Demais benefícios INSS</option><option value="bpc">BPC/LOAS</option></select></label>
+        <label>Demais: empréstimo (%)<input id="inDE" type="number" step="0.01" min="0"></label>
+        <label>Demais: RMC (%)<input id="inDM" type="number" step="0.01" min="0"></label>
+        <label>Demais: RCC (%)<input id="inDR" type="number" step="0.01" min="0"></label>
+        <label>BPC/LOAS: empréstimo (%)<input id="inBE" type="number" step="0.01" min="0"></label>
+        <label>BPC/LOAS: cartão (%)<input id="inBC" type="number" step="0.01" min="0"></label>
+        <label>Espécies BPC/LOAS (códigos)<input id="inEsp" type="text"></label>
+        <label>Palavras que indicam BPC/LOAS (descrição)<input id="inKwBpc" type="text"></label>
+        <label>Palavras que indicam demais benefícios (descrição)<input id="inKwDem" type="text"></label>
+      </div>
+      <p class="note">Separe códigos e palavras por vírgula. As regras ficam guardadas só neste computador, neste navegador.</p>
+      <div class="actions"><button id="inReset" type="button">Restaurar padrão</button></div>
+      <p class="note" id="inCfgMsg" role="status" aria-live="polite"></p>
+    </details>
+    <div class="actions"><button class="primary" id="btnInss" disabled>Identificar margem INSS</button></div>
+    <div id="inssOut"></div>
+  </section>
+</main>
+ 
+<script>
+(function () {
+  'use strict';
+ 
+  // ---------- Configuração (nada fixo espalhado pelo código) ----------
+  var CONFIG = {
+    maxBytes: 50 * 1024 * 1024,
+    // Regras SIAPE iniciais (em % ). Ficam só aqui e nos campos da tela; sujeitas à validação da regra vigente.
+    siape: { emp: 35, car: 5, ben: 5, glob: 45, div: 70 },
+    // Regras INSS iniciais (em %), sujeitas à validação da regra vigente. BPC/LOAS = espécies 18, 87 e 88 (conforme nota do próprio extrato).
+    inss: { demais: { emp: 35, rmc: 5, rcc: 5 }, bpc: { emp: 30, car: 5 }, bpcEspecies: '18, 87, 88',
+      // Palavras procuradas na descrição do benefício quando o código da espécie não aparece no extrato.
+      kwBpc: 'amparo, assistencial, assistencia, loas, bpc, prestacao continuada, auxilio inclusao',
+      kwDemais: 'aposentadoria, pensao',
+      storageKey: 'identificadorMargem.regrasINSS.v1' },
+    minCharsPerPage: 15,   // abaixo disso a página é tratada como digitalizada (OCR)
+    maxOcrPages: 30,
+    ocrScale: 2,
+    cdn: {
+      pdfjs: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+      pdfWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+      tess: 'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js'
+    },
+    allowedExt: ['pdf', 'png', 'jpg', 'jpeg'],
+    signatures: {
+      pdf: [0x25, 0x50, 0x44, 0x46],          // %PDF
+      png: [0x89, 0x50, 0x4E, 0x47],          // .PNG
+      jpg: [0xFF, 0xD8, 0xFF]                 // JPEG
+    },
+    labels: { pdf: 'PDF', png: 'Imagem PNG', jpg: 'Imagem JPEG' }
+  };
+ 
+  // ---------- Estado ----------
+  var state = { file: null, kind: null, busy: false, prevUrl: null };
+ 
+  // ---------- Elementos ----------
+  function $(id) { return document.getElementById(id); }
+  var el = {
+    input: $('fileInput'), drop: $('drop'), status: $('status'), bar: $('bar'), fill: $('barFill'),
+    prev: $('prev'), bProc: $('btnProcess'), bRep: $('btnReplace'), bClr: $('btnClear'),
+    dName: $('dName'), dSize: $('dSize'), dMime: $('dMime'), dSig: $('dSig'), dPages: $('dPages'),
+    dImport: $('dImport'), dMethod: $('dMethod'), dConf: $('dConf'), out: $('out'), bSiape: $('btnSiape'), siapeOut: $('siapeOut'), dProc: $('dProc'), dErrs: $('dErrs')
+  };
+ 
+  // ---------- Utilidades ----------
+  function fmtSize(n) {
+    if (n < 1024) return n + ' bytes';
+    if (n < 1048576) return (n / 1024).toFixed(1).replace('.', ',') + ' KB';
+    return (n / 1048576).toFixed(2).replace('.', ',') + ' MB';
+  }
+  function ext(name) { var i = name.lastIndexOf('.'); return i < 0 ? '' : name.slice(i + 1).toLowerCase(); }
+  function setStatus(msg, type) { el.status.textContent = msg; el.status.className = 'status' + (type ? ' ' + type : ''); }
+  function setProgress(p) {
+    if (p === null) { el.bar.classList.remove('show'); el.fill.style.width = '0'; return; }
+    el.bar.classList.add('show'); el.fill.style.width = p + '%';
+  }
+  function showErrors(list) {
+    el.dErrs.innerHTML = '';
+    if (!list.length) { el.dErrs.className = 'errs none'; el.dErrs.innerHTML = '<li>Nenhum erro.</li>'; return; }
+    el.dErrs.className = 'errs';
+    list.forEach(function (m) { var li = document.createElement('li'); li.textContent = m; el.dErrs.appendChild(li); });
+  }
+  function resetDiag() {
+    el.dName.textContent = el.dSize.textContent = el.dMime.textContent = el.dSig.textContent = el.dPages.textContent = '—';
+    el.dImport.textContent = 'Nenhum arquivo'; el.dProc.textContent = 'Não iniciado'; showErrors([]);
+    el.dMethod.textContent = el.dConf.textContent = '—'; el.out.value = ''; resetSiape();
+  }
+  function refreshButtons() {
+    el.bProc.disabled = !state.file || state.busy;
+    el.bRep.disabled = state.busy;
+    el.bClr.disabled = !state.file || state.busy;
+    el.bRep.disabled = state.busy;
+  }
+  function revokePreview() {
+    if (state.prevUrl) { URL.revokeObjectURL(state.prevUrl); state.prevUrl = null; }
+    el.prev.style.display = 'none'; el.prev.removeAttribute('src');
+  }
+ 
+  // ---------- Leitura dos primeiros bytes ----------
+  function readHead(file, n) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(new Uint8Array(r.result)); };
+      r.onerror = function () { reject(r.error || new Error('Falha de leitura')); };
+      r.readAsArrayBuffer(file.slice(0, n));
+    });
+  }
+  function detectKind(bytes) {
+    for (var k in CONFIG.signatures) {
+      var sig = CONFIG.signatures[k];
+      var ok = sig.every(function (b, i) { return bytes[i] === b; });
+      if (ok) return k;
+    }
+    return null;
+  }
+ 
+  // ---------- Recebimento do arquivo ----------
+  function receiveFile(file) {
+    if (!file) return;
+    clearAll(true);
+    var errs = [];
+    el.dName.textContent = file.name;
+    el.dSize.textContent = fmtSize(file.size);
+    el.dMime.textContent = file.type || '(não informado pelo navegador)';
+    el.dImport.textContent = 'Arquivo recebido, validando';
+    setStatus('Arquivo selecionado: ' + file.name, 'ok');
+ 
+    if (file.size === 0) errs.push('O arquivo está vazio (0 bytes). Selecione outro arquivo.');
+    if (CONFIG.allowedExt.indexOf(ext(file.name)) === -1) errs.push('Extensão não aceita. Use PDF, PNG, JPG ou JPEG.');
+    if (file.size > CONFIG.maxBytes) errs.push('O arquivo passa de ' + fmtSize(CONFIG.maxBytes) + '. Use um arquivo menor.');
+ 
+    if (errs.length) { return rejectFile(errs); }
+ 
+    state.file = file; state.busy = true; refreshButtons();
+    readHead(file, 8).then(function (bytes) {
+      var kind = detectKind(bytes);
+      if (!kind) { return rejectFile(['O conteúdo não parece ser PDF, PNG ou JPEG. O arquivo pode estar corrompido ou ter a extensão trocada.']); }
+      var extKind = ext(file.name) === 'jpeg' ? 'jpg' : ext(file.name);
+      if (extKind !== kind) { return rejectFile(['A extensão ".' + ext(file.name) + '" não corresponde ao conteúdo real (' + CONFIG.labels[kind] + ').']); }
+      state.kind = kind; state.busy = false;
+      el.dSig.textContent = CONFIG.labels[kind];
+      el.dImport.textContent = 'Importado e validado';
+      el.dPages.textContent = kind === 'pdf' ? 'Será contado ao processar' : 'Não se aplica';
+      setStatus('Arquivo selecionado: ' + file.name + ' — pronto para processar.', 'ok');
+      if (kind !== 'pdf') showPreview(file);
+      refreshButtons();
+    }).catch(function () {
+      rejectFile(['Falha ao ler o arquivo. Tente selecionar novamente.']);
+    });
+  }
+ 
+  function rejectFile(errs) {
+    state.file = null; state.kind = null; state.busy = false;
+    el.dImport.textContent = 'Arquivo rejeitado';
+    showErrors(errs);
+    setStatus('Não foi possível importar: ' + errs[0], 'err');
+    refreshButtons();
+  }
+ 
+  function showPreview(file) {
+    revokePreview();
+    state.prevUrl = URL.createObjectURL(file);
+    el.prev.onerror = function () {
+      showErrors(['A imagem não pôde ser exibida. O arquivo pode estar corrompido.']);
+      el.prev.style.display = 'none';
+    };
+    el.prev.onload = function () {
+      el.dPages.textContent = 'Não se aplica (imagem ' + el.prev.naturalWidth + ' × ' + el.prev.naturalHeight + ' px)';
+    };
+    el.prev.src = state.prevUrl; el.prev.style.display = 'block';
+  }
+ 
+  // ---------- Bibliotecas (carregadas sob demanda do cdnjs) ----------
+  var LIBS = {
+    pdfjs: { label: 'PDF.js', url: CONFIG.cdn.pdfjs, ok: function () { return window.pdfjsLib; } },
+    tess:  { label: 'Tesseract.js', url: CONFIG.cdn.tess, ok: function () { return window.Tesseract; } }
+  };
+  var pdfWorkerReady = false, ocrWorker = null, ocrBase = 0, ocrSpan = 0;
+ 
+  function setStep(msg) { setStatus(msg, ''); el.dProc.textContent = msg; }
+  function loadScript(url) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = url; s.onload = res; s.onerror = function () { rej(new Error('load')); };
+      document.head.appendChild(s);
+    });
+  }
+  async function ensureLib(key) {
+    var l = LIBS[key];
+    if (l.ok()) return;
+    setStep('Carregando biblioteca ' + l.label + '…');
+    try { await loadScript(l.url); } catch (e) { /* tratado abaixo */ }
+    if (!l.ok()) throw new Error('A biblioteca ' + l.label + ' está indisponível. Verifique a conexão com a internet e tente de novo.');
+  }
+  async function setupPdfWorker() {
+    if (pdfWorkerReady) return;
+    // Carrega o componente do PDF.js como script comum e o executa na própria página.
+    // Evita o bloqueio de Web Worker externo quando o HTML é aberto direto do computador (file://).
+    pdfjsLib.GlobalWorkerOptions.workerSrc = CONFIG.cdn.pdfWorker;
+    if (!(window.pdfjsWorker && window.pdfjsWorker.WorkerMessageHandler)) {
+      try { await loadScript(CONFIG.cdn.pdfWorker); }
+      catch (e) { throw new Error('Não foi possível carregar o componente de leitura de PDF. Verifique a conexão com a internet.'); }
+    }
+    pdfWorkerReady = true;
+  }
+  async function getOcr() {
+    if (ocrWorker) return ocrWorker;
+    await ensureLib('tess');
+    setStep('Preparando o OCR em português (na primeira vez baixa o idioma)…');
+    try {
+      ocrWorker = await Tesseract.createWorker('por', 1, {
+        logger: function (m) {
+          if (!m || !m.status) return;
+          if (m.status.indexOf('loading') === 0 || m.status.indexOf('initializ') === 0) {
+            setStatus('OCR: carregando motor e idioma português…', '');
+          } else if (m.status === 'recognizing text') {
+            var p = Math.round(ocrBase + (m.progress || 0) * ocrSpan);
+            setProgress(p); el.dProc.textContent = 'Reconhecendo texto (OCR) — ' + p + '%';
+          }
+        }
+      });
+    } catch (e) { ocrWorker = null; throw new Error('Falha ao preparar o OCR (biblioteca ou idioma português). Verifique a conexão com a internet.'); }
+    return ocrWorker;
+  }
+ 
+  // ---------- Texto digital: reagrupa itens do PDF em linhas ----------
+  function itemsToText(items, vp) {
+    // Usa as coordenadas já ajustadas à orientação da página (rotação 90/180/270).
+    // Sem isso, PDFs com página girada têm colunas lidas como linhas.
+    var rows = [];
+    items.forEach(function (it) {
+      if (!it.str || !it.str.trim()) return;
+      var t = pdfjsLib.Util.transform(vp.transform, it.transform);
+      var x = t[4], y = t[5], row = null;
+      for (var i = 0; i < rows.length; i++) { if (Math.abs(rows[i].y - y) <= 2.5) { row = rows[i]; break; } }
+      if (!row) { row = { y: y, cells: [] }; rows.push(row); }
+      row.cells.push({ x: x, s: it.str.trim() });
+    });
+    rows.sort(function (a, b) { return a.y - b.y; });   // y cresce para baixo: topo primeiro
+    return rows.map(function (r) {
+      r.cells.sort(function (a, b) { return a.x - b.x; });
+      return r.cells.map(function (c) { return c.s; }).join('  ');
+    }).join('\n');
+  }
+ 
+  async function ocrOne(source, base, span) {
+    var w = await getOcr();
+    ocrBase = base; ocrSpan = span;
+    var out = await w.recognize(source);
+    return { text: (out.data.text || '').trim(), conf: out.data.confidence };
+  }
+ 
+  // ---------- Processar ----------
+  async function processFile() {
+    if (!state.file || state.busy) return;
+    state.busy = true; refreshButtons(); showErrors([]);
+    el.out.value = ''; el.dMethod.textContent = el.dConf.textContent = '—'; resetSiape();
+    setProgress(0);
+    var parts = [], confs = [], nDig = 0, nOcr = 0, pdf = null;
+    try {
+      if (state.kind === 'pdf') {
+        await ensureLib('pdfjs'); await setupPdfWorker();
+        setStep('Abrindo o PDF…');
+        try {
+          pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await state.file.arrayBuffer()) }).promise;
+        } catch (e) {
+          if (e && e.name === 'PasswordException') throw new Error('O PDF está protegido por senha. Remova a senha e tente de novo.');
+          var det = (e && e.name ? e.name : 'Erro') + (e && e.message ? ': ' + e.message : '');
+          if (e && e.name === 'InvalidPDFException') throw new Error('Não foi possível abrir o PDF: estrutura inválida ou arquivo corrompido. (' + det + ')');
+          throw new Error('Falha ao abrir o PDF. Detalhe técnico: ' + det);
+        }
+        var n = pdf.numPages;
+        el.dPages.textContent = String(n);
+        for (var i = 1; i <= n; i++) {
+          var base = (i - 1) / n * 100, span = 100 / n;
+          setProgress(Math.round(base));
+          setStep('Lendo página ' + i + ' de ' + n + '…');
+          var page = await pdf.getPage(i);
+          var txt = itemsToText((await page.getTextContent()).items, page.getViewport({ scale: 1 }));
+          if (txt.replace(/\s/g, '').length >= CONFIG.minCharsPerPage) {
+            nDig++; parts.push('=== Página ' + i + ' (texto digital) ===\n' + txt);
+          } else {
+            if (nOcr >= CONFIG.maxOcrPages) throw new Error('Mais de ' + CONFIG.maxOcrPages + ' páginas precisam de OCR. Divida o documento em partes menores.');
+            nOcr++;
+            setStep('Página ' + i + ' sem texto digital: preparando OCR…');
+            var vp = page.getViewport({ scale: CONFIG.ocrScale });
+            var cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+            await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+            var r = await ocrOne(cv, base, span);
+            cv.width = cv.height = 0;
+            confs.push(r.conf);
+            parts.push('=== Página ' + i + ' (OCR, confiança ' + Math.round(r.conf) + '%) ===\n' + r.text);
+          }
+        }
+      } else {
+        nOcr = 1; setProgress(0);
+        var ri = await ocrOne(state.file, 0, 100);
+        confs.push(ri.conf);
+        parts.push('=== Imagem (OCR, confiança ' + Math.round(ri.conf) + '%) ===\n' + ri.text);
+      }
+ 
+      var all = parts.join('\n\n');
+      var hasText = parts.some(function (p) { return p.split('\n').slice(1).join('').replace(/\s/g, '').length > 0; });
+      el.out.value = all; el.bSiape.disabled = !hasText; $('btnInss').disabled = !hasText;
+      el.dMethod.textContent = nDig && nOcr ? 'Misto: ' + nDig + ' pág. digital(is), ' + nOcr + ' por OCR'
+        : nDig ? 'PDF digital (' + nDig + ' pág.)' : 'OCR (' + nOcr + (nOcr > 1 ? ' páginas' : ' página') + ')';
+      if (confs.length) {
+        el.dConf.textContent = Math.round(confs.reduce(function (a, b) { return a + b; }, 0) / confs.length) + '% (confiança de leitura, não de aprovação de crédito)';
+      } else { el.dConf.textContent = 'Não se aplica (texto digital)'; }
+      setProgress(100);
+      if (hasText) {
+        el.dProc.textContent = 'Leitura concluída';
+        setStatus('Leitura concluída. Confira o texto extraído abaixo.', 'ok');
+      } else {
+        el.dProc.textContent = 'Concluído, mas nenhum texto foi reconhecido';
+        showErrors(['Nenhum texto reconhecido. Tente um arquivo mais nítido ou com maior resolução.']);
+        setStatus('Nenhum texto reconhecido no documento.', 'warn');
+      }
+    } catch (e) {
+      el.dProc.textContent = 'Falhou';
+      showErrors([e && e.message ? e.message : 'Erro desconhecido no processamento.']);
+      setStatus('Falha no processamento: ' + (e && e.message ? e.message : 'erro desconhecido'), 'err');
+    } finally {
+      if (ocrWorker) { try { await ocrWorker.terminate(); } catch (x) {} ocrWorker = null; }
+      state.busy = false; setTimeout(function () { setProgress(null); }, 600); refreshButtons();
+    }
+  }
+ 
+  // ---------- SIAPE: funções puras (extração e cálculo) ----------
+  // <PURE>
+  function norm(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  var MONEY = /-?(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}/;
+  var MONEY_G = new RegExp(MONEY.source, 'g');
+  function parseBRL(s) { return parseFloat(String(s).replace(/\./g, '').replace(',', '.')); }
+  function r2(x) { return Math.round(x * 100) / 100; }
+  function t2(x) { return Math.floor(x * 100 + 1e-6) / 100; } // trunca em centavos (como no extrato)
+  function brl(x) { return x.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+  function pct(x) { return String(x).replace('.', ',') + '%'; }
+ 
+  // Rótulo = tipo (bruta/liquida/utilizada) + escopo, nessa ordem, como aparece nos extratos.
+  function sf(k, t, kind, scope) { return { k: k, t: t, re: new RegExp('\\b' + kind + '\\s+' + scope) }; }
+  var SCOPE = {
+    comp: 'comp(?:ulsoria|\\b)',
+    glob: 'facult(?:ativa)?\\.?\\s+global',
+    fac: 'facult(?:ativa|\\b)',
+    car: 'cartao(?!\\s+beneficio)',
+    ben: 'cartao\\s+beneficio'
+  };
+  var SIAPE_FIELDS = [
+    sf('brutaComp', 'Bruta Compulsória', 'bruta', SCOPE.comp),
+    sf('liqComp', 'Líquida Compulsória', 'liquida', SCOPE.comp),
+    sf('brutaGlob', 'Bruta Facultativa Global', 'bruta', SCOPE.glob),
+    sf('liqGlob', 'Líquida Facultativa Global', 'liquida', SCOPE.glob),
+    sf('brutaCar', 'Bruta Cartão', 'bruta', SCOPE.car),
+    sf('liqCar', 'Líquida Cartão', 'liquida', SCOPE.car),
+    sf('brutaBen', 'Bruta Cartão Benefício', 'bruta', SCOPE.ben),
+    sf('liqBen', 'Líquida Cartão Benefício', 'liquida', SCOPE.ben),
+    sf('utilFac', 'Utilizada Facultativa', 'utilizada', SCOPE.fac),
+    sf('utilCar', 'Utilizada Cartão', 'utilizada', SCOPE.car),
+    sf('utilBen', 'Utilizada Cartão Benefício', 'utilizada', SCOPE.ben)
+  ];
+ 
+  function labelsInLine(ln) {
+    var hits = [];
+    SIAPE_FIELDS.forEach(function (f) { var m = f.re.exec(ln); if (m) hits.push({ k: f.k, idx: m.index }); });
+    return hits.sort(function (a, b) { return a.idx - b.idx; });
+  }
+  // Linha que só tem valores em reais (ex.: "R$ 1.000,00  R$ 0,00"). Retorna a lista de valores ou null.
+  function moneyOnly(ln) {
+    var t = ln.replace(/r\$/g, ' ').trim();
+    var arr = t.match(MONEY_G);
+    if (!arr || t.replace(MONEY_G, '').trim() !== '') return null;
+    return arr;
+  }
+ 
+  function extractSiape(text) {
+    var lines = text.split(/\r?\n/), found = {}, i;
+    function set(k, token, source) {
+      if (token && found[k] == null) found[k] = { value: parseBRL(token), line: source.trim() };
+    }
+    function moneyTokens(line) {
+      var matches = line.match(/-?\d{1,3}(?:\.\d{3})*,\d{2}|-?\d+,\d{2}/g);
+      return matches || [];
+    }
+    // 1) Layout do Extrato de Consignações Vigentes (SIAPE/órgãos conveniados):
+    //    uma linha contém os oito rótulos e a seguinte os oito valores, na mesma ordem.
+    for (i = 0; i < lines.length; i++) {
+      var header = norm(lines[i]);
+      if (/bruta\s+compulsoria/.test(header) && /liquida\s+compulsoria/.test(header) && /bruta\s+facultativa/.test(header)) {
+        for (var j = i + 1; j < Math.min(lines.length, i + 4); j++) {
+          var vals = moneyTokens(lines[j]);
+          if (vals.length >= 8) {
+            var keys = ['brutaComp','liqComp','brutaGlob','liqGlob','brutaCar','liqCar','brutaBen','liqBen'];
+            keys.forEach(function(k, x) { set(k, vals[x], lines[i] + ' → ' + lines[j]); });
+            break;
+          }
+        }
+      }
+      // 2) Totais de uso aparecem em uma linha de títulos e outra de valores.
+      if (/total\s+facultativas?/.test(header) && /total\s+cartao/.test(header)) {
+        for (var k = i + 1; k < Math.min(lines.length, i + 4); k++) {
+          var totals = moneyTokens(lines[k]);
+          if (totals.length >= 3) {
+            set('utilFac', totals[0], lines[i] + ' → ' + lines[k]);
+            set('utilCar', totals[1], lines[i] + ' → ' + lines[k]);
+            set('utilBen', totals[2], lines[i] + ' → ' + lines[k]);
+            break;
+          }
+        }
+      }
+    }
+    // 3) Fallback para variações de layout: rótulo e valor na mesma linha ou linha seguinte.
+    var aliases = [
+      ['brutaComp', /bruta\s+compulsoria/], ['liqComp', /liquida\s+compulsoria/],
+      ['brutaGlob', /bruta\s+facultativa(?:\s+global)?/], ['liqGlob', /liquida\s+facultativa(?:\s+global)?/],
+      ['brutaCar', /bruta\s+cartao(?!\s+beneficio)/], ['liqCar', /liquida\s+cartao(?!\s+beneficio)/],
+      ['brutaBen', /bruta\s+cartao\s+beneficio/], ['liqBen', /liquida\s+cartao\s+beneficio/],
+      ['utilFac', /total\s+facultativas?/], ['utilCar', /total\s+cartao(?!\s+de\s+beneficio)/],
+      ['utilBen', /total\s+cartao\s+(?:de\s+)?beneficio/]
+    ];
+    aliases.forEach(function(pair) {
+      if (found[pair[0]]) return;
+      for (var a = 0; a < lines.length; a++) {
+        var ln = norm(lines[a]);
+        if (!pair[1].test(ln)) continue;
+        var vals = moneyTokens(lines[a]);
+        if (vals.length) { set(pair[0], vals[vals.length - 1], lines[a]); break; }
+        if (a + 1 < lines.length) {
+          vals = moneyTokens(lines[a + 1]);
+          if (vals.length === 1) { set(pair[0], vals[0], lines[a] + ' → ' + lines[a + 1]); break; }
+        }
+      }
+    });
+    // 4) Fallback robusto para PDFs em que o PDF.js separa cada célula da tabela
+    //    em itens de texto independentes e, por isso, não preserva as linhas visuais.
+    //    A ordem dos oito rótulos do cabeçalho é fixa neste modelo de extrato.
+    function allMoneyAfter(anchor, limit) {
+      var source = norm(text);
+      var pos = source.indexOf(anchor);
+      if (pos < 0) return [];
+      var tail = text.slice(pos);
+      var matches = tail.match(/-?\\d{1,3}(?:\\.\\d{3})*,\\d{2}|-?\\d+,\\d{2}/g) || [];
+      return matches.slice(0, limit);
+    }
+    var headerKeys = ['brutaComp','liqComp','brutaGlob','liqGlob','brutaCar','liqCar','brutaBen','liqBen'];
+    if (headerKeys.some(function(k) { return found[k] == null; })) {
+      var headerValues = allMoneyAfter('bruta compulsoria', 8);
+      if (headerValues.length >= 8) {
+        headerKeys.forEach(function(k, x) {
+          if (found[k] == null) set(k, headerValues[x], 'Tabela de margens — sequência do cabeçalho');
+        });
+      }
+    }
+    var totalKeys = ['utilFac','utilCar','utilBen'];
+    if (totalKeys.some(function(k) { return found[k] == null; })) {
+      var totalValues = allMoneyAfter('total facultativas', 3);
+      if (totalValues.length >= 3) {
+        totalKeys.forEach(function(k, x) {
+          if (found[k] == null) set(k, totalValues[x], 'Tabela de totais — sequência dos cabeçalhos');
+        });
+      }
+    }
+    return found;
+  }
+
+  // v: valores por campo (número ou null). c: percentuais configurados.
+  function calcSiape(v, c) {
+    var rows = [], alerts = [];
+    var ok = [c.emp, c.car, c.ben, c.glob].every(function (x) { return x >= 0; }) && c.div > 0;
+    if (!ok) { alerts.push('Percentuais inválidos nas regras. Corrija a configuração.'); return { rows: rows, alerts: alerts }; }
+    if (Math.abs(c.emp + c.car + c.ben - c.glob) > 0.001) {
+      alerts.push('A soma de empréstimo, cartão e cartão benefício (' + pct(r2(c.emp + c.car + c.ben)) + ') é diferente do percentual global (' + pct(c.glob) + '). Confira as regras.');
+    }
+    [['brutaComp', 'liqComp', 'Compulsória'], ['brutaGlob', 'liqGlob', 'Facultativa Global'], ['brutaCar', 'liqCar', 'Cartão'], ['brutaBen', 'liqBen', 'Cartão Benefício']].forEach(function (p) {
+      if (v[p[0]] != null && v[p[1]] != null && v[p[1]] > v[p[0]]) alerts.push('Inconsistência: a Líquida ' + p[2] + ' (' + brl(v[p[1]]) + ') é maior que a Bruta (' + brl(v[p[0]]) + ').');
+    });
+    if (v.brutaComp == null) { alerts.push('Bruta Compulsória não identificada: a base de cálculo não pode ser calculada. Informe o valor manualmente.'); return { rows: rows, alerts: alerts }; }
+    if (v.brutaComp <= 0) { alerts.push('Bruta Compulsória zerada ou negativa: confira o documento.'); return { rows: rows, alerts: alerts }; }
+ 
+    var base = r2(v.brutaComp / (c.div / 100));
+    rows.push({ label: 'Base de cálculo', value: base, formula: 'Bruta Compulsória ÷ ' + pct(c.div) + ' = ' + brl(v.brutaComp) + ' ÷ ' + String(c.div / 100).replace('.', ',') });
+    // Limites truncados em centavos (o extrato SIAPE de referência trunca: 845,735 aparece como 845,73).
+    function lim(label, p) { var x = t2(base * p / 100); rows.push({ label: label, value: x, formula: 'Base × ' + pct(p) + ' (truncado em centavos) = ' + brl(base) + ' × ' + pct(p) }); return x; }
+    var lE = lim('Limite de empréstimos', c.emp), lC = lim('Limite de cartão', c.car), lB = lim('Limite de cartão benefício', c.ben), lG = lim('Limite global', c.glob);
+    function avail(label, limit, used, usedName) {
+      if (used == null) { rows.push({ label: label, value: null, formula: usedName + ' não identificada. Informe o valor (use 0,00 se não houver).' }); return; }
+      var x = r2(limit - used);
+      rows.push({ label: label, value: x, neg: x < 0, formula: 'Limite − ' + usedName + ' = ' + brl(limit) + ' − ' + brl(used) });
+      if (x < 0) alerts.push('Margem negativa: ' + label.toLowerCase() + ' (' + brl(x) + ').');
+    }
+    // Para contratação de empréstimos, prioriza a margem líquida informada
+    // no próprio extrato. O cálculo pelo limite bruto menos utilização fica
+    // apenas como conferência e nunca substitui silenciosamente o valor oficial.
+    var calcEmpLivre = v.utilFac == null ? null : r2(lE - v.utilFac);
+    if (v.liqGlob != null) {
+      rows.push({
+        label: 'Margem disponível — empréstimos (documento)',
+        value: v.liqGlob,
+        formula: 'Valor líquido informado no extrato SIAPE; priorizado para indicar disponibilidade.'
+      });
+      rows.push({
+        label: 'Conferência: margem calculada — empréstimos',
+        value: calcEmpLivre,
+        formula: calcEmpLivre == null
+          ? 'Não foi possível calcular: Utilizada Facultativa não identificada.'
+          : 'Limite de empréstimos − Utilizada Facultativa = ' + brl(lE) + ' − ' + brl(v.utilFac)
+      });
+      if (calcEmpLivre != null) {
+        var diffEmp = r2(calcEmpLivre - v.liqGlob);
+        rows.push({
+          label: 'Divergência entre cálculo e documento — empréstimos',
+          value: diffEmp,
+          formula: 'Margem calculada − Margem líquida do documento = ' + brl(calcEmpLivre) + ' − ' + brl(v.liqGlob)
+        });
+        if (Math.abs(diffEmp) > 0.02) alerts.push('A margem calculada para empréstimos (' + brl(calcEmpLivre) + ') diverge da margem líquida informada no extrato (' + brl(v.liqGlob) + '). Para indicação de disponibilidade, prevalece o valor líquido do documento; confira reservas e regras do órgão.');
+      }
+      if (v.liqGlob < 0) alerts.push('A margem líquida de empréstimos informada no documento é negativa. Não indicar disponibilidade para nova contratação.');
+    } else {
+      // Sem margem líquida no extrato, apresenta o cálculo como estimativa, não como confirmação.
+      rows.push({
+        label: 'Saldo disponível — empréstimos (estimado)',
+        value: calcEmpLivre,
+        formula: calcEmpLivre == null ? 'Não foi possível calcular: Utilizada Facultativa não identificada.' : 'Limite de empréstimos − Utilizada Facultativa = ' + brl(lE) + ' − ' + brl(v.utilFac) + '. Estimativa: confirmar no órgão.'
+      });
+      alerts.push('Margem líquida facultativa não identificada no documento. O saldo calculado é apenas estimativo e precisa de confirmação antes de indicar disponibilidade.');
+    }
+    avail('Saldo disponível — cartão', lC, v.utilCar, 'Utilizada Cartão');
+    avail('Saldo disponível — cartão benefício', lB, v.utilBen, 'Utilizada Cartão Benefício');
+    if (v.utilFac != null && v.utilCar != null && v.utilBen != null) {
+      var tot = r2(v.utilFac + v.utilCar + v.utilBen);
+      rows.push({ label: 'Margem utilizada total', value: tot, formula: 'Facultativa + Cartão + Cartão Benefício = ' + brl(v.utilFac) + ' + ' + brl(v.utilCar) + ' + ' + brl(v.utilBen) });
+      avail('Saldo disponível — global', lG, tot, 'Margem utilizada total');
+    } else {
+      rows.push({ label: 'Saldo disponível — global', value: null, formula: 'Depende das três margens utilizadas, e ao menos uma não foi identificada.' });
+    }
+    // Conferência cruzada com os valores brutos impressos no documento.
+    [['brutaGlob', lE, 'Bruta Facultativa Global', 'limite de empréstimos'], ['brutaCar', lC, 'Bruta Cartão', 'limite de cartão'], ['brutaBen', lB, 'Bruta Cartão Benefício', 'limite de cartão benefício']].forEach(function (p) {
+      if (v[p[0]] == null) return;
+      var d = r2(v[p[0]] - p[1]);
+      rows.push({ label: 'Conferência: ' + p[2] + ' do documento', value: v[p[0]], formula: 'Calculado (' + p[3] + '): ' + brl(p[1]) + ' · diferença: ' + brl(d) });
+      if (Math.abs(d) > 0.02) alerts.push(p[2] + ' do documento (' + brl(v[p[0]]) + ') difere do ' + p[3] + ' calculado (' + brl(p[1]) + '). Confira a regra do convênio.');
+    });
+    return { rows: rows, alerts: alerts };
+  }
+  
+// </PURE>
+ 
+  // ---------- SIAPE: interface ----------
+  var siape = null; // { fields: { k: { value, origin, line } } }
+  var ORIGIN = { auto: 'Extraído automaticamente', man: 'Informado manualmente', none: 'Conferência manual necessária', dash: 'Documento mostra "-" (sem valor)' };
+  function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function fmtNum(x) { return x == null ? '' : x.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function parseInput(s) {
+    s = s.replace(/R\$|\s/g, '');
+    if (!s) return { empty: true };
+    var ok = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?$/.test(s) || /^-?\d+\.\d{1,2}$/.test(s);
+    if (!ok) return { invalid: true };
+    return { value: s.indexOf(',') >= 0 || !/^-?\d+\.\d{1,2}$/.test(s) ? parseBRL(s) : parseFloat(s) };
+  }
+  function cfg() {
+    var g = function (id) { return parseFloat(String($(id).value).replace(',', '.')); };
+    return { emp: g('cfgEmp'), car: g('cfgCar'), ben: g('cfgBen'), glob: g('cfgGlob'), div: g('cfgDiv') };
+  }
+  function resetSiape() { siape = null; el.siapeOut.innerHTML = ''; el.bSiape.disabled = true; resetInss(); }
+ 
+  function badge(cell, origin) {
+    cell.textContent = ORIGIN[origin];
+    cell.className = 'badge ' + (origin === 'auto' ? 'b-ok' : (origin === 'man' || origin === 'dash') ? 'b-info' : 'b-warn');
+  }
+  function renderResults() {
+    var box = $('siapeRes'); if (!box || !siape) return;
+    box.innerHTML = '';
+    var v = {}; SIAPE_FIELDS.forEach(function (f) { v[f.k] = siape.fields[f.k].value; });
+    var r = calcSiape(v, cfg());
+    if (r.alerts.length) {
+      var ul = h('ul', 'alerts'); r.alerts.forEach(function (a) { ul.appendChild(h('li', null, a)); });
+      box.appendChild(h('h3', 'sec', 'Alertas')); box.appendChild(ul);
+    }
+    if (r.rows.length) {
+      box.appendChild(h('h3', 'sec', 'Resultado (origem: calculado)'));
+      var wrap = h('div', 'scroll'), t = h('table'), hd = h('tr');
+      ['Indicador', 'Valor', 'Fórmula'].forEach(function (x) { hd.appendChild(h('th', null, x)); });
+      t.appendChild(hd);
+      r.rows.forEach(function (row) {
+        var tr = h('tr');
+        tr.appendChild(h('td', null, row.label));
+        tr.appendChild(h('td', 'num' + (row.neg ? ' neg' : ''), row.value == null ? 'Indisponível' : brl(row.value)));
+        tr.appendChild(h('td', 'orig', row.formula));
+        t.appendChild(tr);
+      });
+      wrap.appendChild(t); box.appendChild(wrap);
+    }
+  }
+ 
+  function analyzeSiape() {
+    var text = el.out.value;
+    if (!text.trim()) { setStatus('Não há texto lido para analisar. Processe um documento primeiro.', 'warn'); return; }
+    var found = extractSiape(text), n = 0;
+    siape = { fields: {} };
+    SIAPE_FIELDS.forEach(function (f) {
+      if (found[f.k]) { n++; siape.fields[f.k] = { value: found[f.k].value, origin: 'auto', line: found[f.k].line }; }
+      else siape.fields[f.k] = { value: null, origin: 'none', line: '' };
+    });
+    var out = el.siapeOut; out.innerHTML = '';
+    var notes = [];
+    var info = [];
+    if (!/siape/.test(norm(text))) {
+      if (n >= 4) info.push('A palavra "SIAPE" não aparece no texto, mas ' + n + ' rótulos de margem SIAPE (Compulsória, Facultativa Global, Cartão Benefício…) foram reconhecidos. O documento foi tratado como extrato SIAPE.');
+      else notes.push('A palavra "SIAPE" não aparece no texto lido e poucos rótulos foram reconhecidos. Confirme se o documento é um extrato SIAPE.');
+    }
+    if (n === 0) notes.push('Nenhum rótulo de margem foi reconhecido. Informe os valores manualmente ou confira o texto extraído.');
+    [[notes, 'alerts'], [info, 'alerts info']].forEach(function (g) {
+      if (!g[0].length) return;
+      var un = h('ul', g[1]); g[0].forEach(function (a) { un.appendChild(h('li', null, a)); }); out.appendChild(un);
+    });
+ 
+    out.appendChild(h('h3', 'sec', 'Campos identificados (edite para corrigir)'));
+    var wrap = h('div', 'scroll'), t = h('table'), hd = h('tr');
+    ['Campo', 'Valor (R$)', 'Origem', 'Texto original'].forEach(function (x) { hd.appendChild(h('th', null, x)); });
+    t.appendChild(hd);
+    SIAPE_FIELDS.forEach(function (f) {
+      var d = siape.fields[f.k], tr = h('tr');
+      tr.appendChild(h('td', null, f.t));
+      var inp = h('input', 'val'); inp.type = 'text'; inp.inputMode = 'decimal';
+      inp.value = fmtNum(d.value); inp.setAttribute('aria-label', f.t); inp.placeholder = '0,00';
+      var tdI = h('td'); tdI.appendChild(inp); tr.appendChild(tdI);
+      var tdB = h('td'), b = h('span'); badge(b, d.origin); tdB.appendChild(b); tr.appendChild(tdB);
+      tr.appendChild(h('td', 'orig', d.line || '—'));
+      inp.addEventListener('change', function () {
+        var p = parseInput(inp.value);
+        inp.removeAttribute('aria-invalid');
+        if (p.invalid) { inp.setAttribute('aria-invalid', 'true'); d.value = null; d.origin = 'none'; }
+        else if (p.empty) { d.value = null; d.origin = 'none'; }
+        else { d.value = p.value; d.origin = 'man'; inp.value = fmtNum(p.value); }
+        badge(b, d.origin); renderResults();
+      });
+      t.appendChild(tr);
+    });
+    wrap.appendChild(t); out.appendChild(wrap);
+    var res = h('div'); res.id = 'siapeRes'; out.appendChild(res);
+    renderResults();
+    setStatus(n + ' de ' + SIAPE_FIELDS.length + ' campos reconhecidos. Confira os valores antes de usar o resultado.', n ? 'ok' : 'warn');
+  }
+ 
+  (function initSiape() {
+    var d = CONFIG.siape;
+    $('cfgEmp').value = d.emp; $('cfgCar').value = d.car; $('cfgBen').value = d.ben; $('cfgGlob').value = d.glob; $('cfgDiv').value = d.div;
+    ['cfgEmp', 'cfgCar', 'cfgBen', 'cfgGlob', 'cfgDiv'].forEach(function (id) { $(id).addEventListener('change', renderResults); });
+    el.bSiape.addEventListener('click', analyzeSiape);
+  })();
+ 
+  // ---------- INSS: funções puras (extração e cálculo) ----------
+  // <PURE_INSS>
+  var INSS_MOD = [['emp', 'Empréstimos'], ['rmc', 'RMC'], ['rcc', 'RCC']];
+  var INSS_ROW = [['cons', 'margem consignável'], ['util', 'margem utilizada'], ['res', 'margem reservada'], ['disp', 'margem disponível'], ['extr', 'margem extrapolada']];
+  var INSS_FIELDS = [
+    { k: 'nb', t: 'Número do benefício', type: 'text' },
+    { k: 'desc', t: 'Tipo de benefício (descrição)', type: 'text' },
+    { k: 'especie', t: 'Espécie (código)', type: 'text' },
+    { k: 'situacao', t: 'Situação do benefício', type: 'text' },
+    { k: 'elegivel', t: 'Elegível para empréstimos', type: 'text' },
+    { k: 'liberado', t: 'Liberado ou bloqueado para empréstimo', type: 'text' },
+    { k: 'qAtivos', t: 'Contratos ativos (resumo do documento)', type: 'int' },
+    { k: 'qSusp', t: 'Contratos suspensos (resumo)', type: 'int' },
+    { k: 'qPort', t: 'Reservados portabilidade (resumo)', type: 'int' },
+    { k: 'qRefin', t: 'Reservados refinanciamento (resumo)', type: 'int' },
+    { k: 'base', t: 'Base de cálculo', type: 'money' },
+    { k: 'maxComp', t: 'Máximo de comprometimento permitido', type: 'money' },
+    { k: 'totComp', t: 'Total comprometido', type: 'money' },
+    { k: 'extrBen', t: 'Margem extrapolada (benefício)', type: 'money' }
+  ];
+  INSS_MOD.forEach(function (m) { INSS_ROW.forEach(function (r) { INSS_FIELDS.push({ k: m[0] + '_' + r[0], t: m[1] + ' — ' + r[1], type: 'money' }); }); });
+  var ROWKEY = { consignavel: 'cons', utilizada: 'util', reservada: 'res', disponivel: 'disp', extrapolada: 'extr' };
+  var HDRKEY = { emprestimos: 'emp', rmc: 'rmc', rcc: 'rcc' };
+  // Situação, até 3 palavras soltas (ex.: "Refinan", "011975"), duas competências MM/AAAA, qtde, parcela e até 2 valores seguintes.
+  var CTR_RE = /\b(ativo|suspens\w*)\b(?:\s+[^\s\/]+){0,3}?\s+(\d{2}\/\d{4})\s+(\d{2}\/\d{4})\s+(\d{1,3})\s+r\$\s?([\d.]+,\d{2})((?:\s+r\$\s?[\d.]+,\d{2}){0,2})/;
+  var CARD_RE = /\b(ativo|suspens\w*)\b.*?\b\d{2}\/\d{2}\/\d{2}\s+r\$\s?([\d.]+,\d{2})\s+r\$\s?([\d.]+,\d{2})/;
+ 
+  // Lista de valores de uma linha ("R$ 1,00  -  R$ 2,00"). Qualquer outro texto invalida a linha.
+  function tokens(rest) {
+    var t = rest.replace(/r\$\s*/g, '').trim();
+    if (!t) return null;
+    var parts = t.split(/\s+/), out = [], full = new RegExp('^' + MONEY.source + '$');
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i] === '-') out.push({ dash: true });
+      else if (full.test(parts[i])) out.push({ value: parseBRL(parts[i]) });
+      else return null;
+    }
+    return out;
+  }
+  function inssHeader(ln) {
+    var p = ln.trim().split(/\s+/);
+    return p.length >= 2 && p.every(function (x) { return HDRKEY[x]; }) ? p.map(function (x) { return HDRKEY[x]; }) : null;
+  }
+ 
+  function extractInss(text) {
+    var lines = text.split('\n'), N = lines.map(norm), n = lines.length, found = {}, i, j;
+    function put(k, o, at) { if (!found[k]) { o.line = lines[at].trim(); found[k] = o; } }
+    var SUMM = { qAtivos: /^ativos\s+(\d+)$/, qSusp: /^suspensos\s+(\d+)$/, qPort: /^reservados\s+portabilidade\s+(\d+)$/, qRefin: /^reservados\s+refinanciamento\s+(\d+)$/ };
+    var BEN = [['base', /^base de calculo\s+(.*)$/], ['maxComp', /^maximo de comprometimento permitido\s+(.*)$/], ['totComp', /^total comprometido\s+(.*)$/]];
+    for (i = 0; i < n; i++) {
+      var ln = N[i].trim(), m, tk;
+      if ((m = ln.match(/beneficio\s*:\s*(\d{3}\.\d{3}\.\d{3}-\d)\b/))) put('nb', { value: m[1] }, i);
+      if (ln === 'beneficio') {
+        for (j = i + 1; j < Math.min(n, i + 4); j++) {
+          if (N[j].trim() && !/beneficio\s*:/.test(N[j])) { put('desc', { value: lines[j].trim() }, j); break; }
+        }
+      }
+      if ((m = ln.match(/\bespecie\b\s*:?\s*(\d{1,3})\b/))) put('especie', { value: m[1] }, i);
+      // Situação do benefício ("Situação: ATIVO"). O cabeçalho "SITUAÇÃO" das tabelas não tem dois-pontos.
+      if ((m = ln.match(/\bsituacao\s*:\s*([a-z]+)/))) put('situacao', { value: m[1].toUpperCase() }, i);
+      if (/\bnao\s+(?:e\s+)?elegivel\b/.test(ln)) put('elegivel', { value: 'Não' }, i);
+      else if (/\belegivel\s+para\s+emprestimo/.test(ln)) put('elegivel', { value: 'Sim' }, i);
+      if (/\bbloqueado\s+para\s+emprestimo/.test(ln)) put('liberado', { value: 'Bloqueado' }, i);
+      else if (/\bliberado\s+para\s+emprestimo/.test(ln)) put('liberado', { value: 'Liberado' }, i);
+      for (var k in SUMM) { if ((m = ln.match(SUMM[k]))) put(k, { value: parseInt(m[1], 10) }, i); }
+      BEN.forEach(function (b) {
+        var mm = ln.match(b[1]);
+        if (mm) { var t1 = tokens(mm[1]); if (t1 && t1.length === 1 && !t1[0].dash) put(b[0], { value: t1[0].value }, i); }
+      });
+      var ml = ln.match(/^margem (consignavel|utilizada|reservada|disponivel|extrapolada)\**\s+(.*)$/);
+      if (ml && (tk = tokens(ml[2]))) {
+        if (tk.length === 1 && ml[1] === 'extrapolada') { if (!tk[0].dash) put('extrBen', { value: tk[0].value }, i); }
+        else if (tk.length > 1) {
+          var hdr = null;
+          for (j = i - 1; j >= Math.max(0, i - 8) && !hdr; j--) hdr = inssHeader(N[j]);
+          if (hdr && hdr.length === tk.length) {
+            hdr.forEach(function (hk, x) { put(hk + '_' + ROWKEY[ml[1]], tk[x].dash ? { value: null, dash: true } : { value: tk[x].value }, i); });
+          }
+        }
+      }
+    }
+    return found;
+  }
+ 
+  // Contratos ativos/suspensos de empréstimo e de cartão (RMC/RCC). Seções de excluídos, encerrados e
+  // "descontos de cartão" são ignoradas. A edição e o nome completo do banco ficam para a Etapa 5.
+  function extractContracts(text) {
+    var kind = '', sec = '', card = '', cod = null, bank = null, rows = [];
+    text.split('\n').forEach(function (raw) {
+      var ln = norm(raw), t = ln.trim(), m;
+      if (/emprestimos bancarios/.test(ln)) { kind = 'emp'; sec = ''; cod = null; }
+      if (/cartao de credito\s*-\s*rmc/.test(ln)) { kind = 'card'; card = 'rmc'; sec = ''; cod = null; }
+      else if (/cartao de credito\s*-\s*rcc/.test(ln)) { kind = 'card'; card = 'rcc'; sec = ''; cod = null; }
+      else if (/cartao de credito/.test(ln)) { kind = 'card'; sec = ''; cod = null; }
+      if (/contratos ativos e suspensos/.test(ln)) { sec = 'ativos'; cod = null; return; }
+      if (/contratos excluidos/.test(ln)) { sec = 'excl'; cod = null; return; }
+      if (/descontos de cartao/.test(ln)) { sec = 'desc'; return; }
+      if (sec !== 'ativos') return;
+      if ((m = t.match(/^(\d{3})\s*-/))) { cod = m[1]; bank = raw.trim(); }
+      if (kind === 'emp' && (m = ln.match(CTR_RE))) {
+        rows.push({ kind: 'emp', cod: cod, sit: m[1].indexOf('susp') === 0 ? 'Suspenso' : 'Ativo', ini: m[2], fim: m[3], qtd: parseInt(m[4], 10), parcela: parseBRL(m[5]), extra: (m[6].match(MONEY_G) || []).map(parseBRL), line: raw.trim() });
+        cod = null;
+      } else if (kind === 'card' && card && (m = ln.match(CARD_RE))) {
+        // No cartão o banco costuma vir no meio da linha ("13944511  ...  318 - BANCO BMG S A  Ativo ...").
+        var bm = !cod && raw.match(/(?:^|\s)(\d{3})\s*-\s*(\S.*?)\s+(?:ativo|suspens)/i);
+        if (bm) { cod = bm[1]; bank = bm[1] + ' - ' + bm[2].replace(/\s+/g, ' ').trim(); }
+        else if (!cod) bank = null; // não reaproveita o banco do cartão anterior
+        rows.push({ kind: card, cod: cod, bank: bank, sit: m[1].indexOf('susp') === 0 ? 'Suspenso' : 'Ativo', limite: parseBRL(m[2]), reservado: parseBRL(m[3]), line: raw.trim() });
+        cod = null;
+      }
+    });
+    return rows;
+  }
+ 
+  // Lista de palavras separadas por vírgula -> lista normalizada (sem acento, minúscula).
+  function kwList(s) { return String(s || '').split(',').map(function (x) { return norm(x).trim().replace(/\s+/g, ' '); }).filter(Boolean); }
+  // c: regras configuradas (bpcEspecies = lista de números; kwBpc/kwDemais = listas de palavras).
+  function classifyBenefit(esp, desc, c) {
+    var e = esp != null && /^\d+$/.test(String(esp).trim()) ? parseInt(esp, 10) : null;
+    if (e !== null) {
+      return c.bpcEspecies.indexOf(e) >= 0
+        ? { rule: 'bpc', why: 'A espécie ' + e + ' está na lista BPC/LOAS configurada.' }
+        : { rule: 'demais', why: 'A espécie ' + e + ' não está na lista BPC/LOAS configurada.' };
+    }
+    var d = norm(desc || '').replace(/\s+/g, ' ');
+    function hit(list) { for (var i = 0; i < list.length; i++) { if (d.indexOf(list[i]) >= 0) return list[i]; } return null; }
+    var w = hit(c.kwBpc || []);
+    if (w) return { rule: 'bpc', confirm: true, why: 'Sugerida pela descrição do benefício (contém "' + w + '"); o código da espécie não foi identificado.' };
+    w = hit(c.kwDemais || []);
+    if (w) return { rule: 'demais', confirm: true, why: 'Sugerida pela descrição do benefício (contém "' + w + '"); o código da espécie não foi identificado.' };
+    return { rule: null, why: 'Tipo de benefício não identificado.' };
+  }
+ 
+  // v: valores; c: regras; ctr: contratos lidos; dash: campos que o documento mostra como "-".
+  function calcInss(v, c, ctr, dash) {
+    var rows = [], alerts = [], infos = [], blocks = [], summary = [];
+    function out(rule) { return { rows: rows, alerts: alerts, infos: infos, blocks: blocks, summary: summary, rule: rule || null }; }
+    // Impedimentos do benefício: aparecem antes de tudo, mesmo que faltem valores.
+    if (v.situacao != null && String(v.situacao).trim() && !/^ativ/.test(norm(v.situacao).trim())) blocks.push('Benefício com situação "' + v.situacao + '" (não está ativo). Não indicar contratação.');
+    if (v.elegivel != null && /^n/.test(norm(v.elegivel).trim())) blocks.push('O extrato informa que o benefício NÃO é elegível para empréstimos. Não indicar contratação.');
+    if (v.liberado != null && /bloq/.test(norm(v.liberado))) blocks.push('O extrato informa que o benefício está BLOQUEADO para empréstimo. Não indicar contratação até o desbloqueio.');
+    var cls = classifyBenefit(v.especie, v.desc, c);
+    var rule = c.rule === 'auto' ? cls.rule : c.rule;
+    var why = c.rule === 'auto' ? cls.why : 'Regra escolhida manualmente.';
+    if (v.base == null) { alerts.push('Base de cálculo não identificada: informe o valor manualmente.'); return out(); }
+    if (!(v.base > 0)) { alerts.push('Base de cálculo zerada ou negativa: confira o documento.'); return out(); }
+    var ratio = v.emp_cons != null ? r2(v.emp_cons / v.base * 100) : null;
+    if (!rule) {
+      alerts.push('Tipo de benefício não identificado: escolha a regra no seletor. Nenhuma regra foi aplicada.');
+      if (ratio != null) infos.push('O documento aplica ' + pct(ratio) + ' da base ao empréstimo. É só referência e não define a regra.');
+      return out();
+    }
+    var P = rule === 'bpc' ? c.bpc : c.demais;
+    var nums = rule === 'bpc' ? [P.emp, P.car] : [P.emp, P.rmc, P.rcc];
+    if (!nums.every(function (x) { return isFinite(x) && x >= 0; })) { alerts.push('Percentuais inválidos nas regras. Corrija a configuração.'); return out(); }
+    var total = r2(nums.reduce(function (a, b) { return a + b; }, 0));
+    rows.push({ label: 'Regra aplicada', plain: true, value: null, formula: (rule === 'bpc' ? 'BPC/LOAS: empréstimo ' + pct(P.emp) + ' + cartão ' + pct(P.car) + ' (RMC ou RCC) = ' + pct(total) : 'Demais benefícios INSS: empréstimo ' + pct(P.emp) + ' + RMC ' + pct(P.rmc) + ' + RCC ' + pct(P.rcc) + ' = ' + pct(total)) + '. ' + why });
+    if (cls.confirm && c.rule === 'auto') alerts.push('Confirme o tipo do benefício. ' + why);
+    if (ratio != null) {
+      if (Math.abs(ratio - P.emp) > 0.05) alerts.push('O documento aplica ' + pct(ratio) + ' da base ao empréstimo, mas a regra usada é ' + pct(P.emp) + '. Confirme o tipo de benefício.');
+      else infos.push('O percentual de empréstimo do documento (' + pct(ratio) + ') confere com a regra aplicada.');
+    }
+    var base = r2(v.base);
+    rows.push({ label: 'Base de cálculo', value: base, formula: 'Valor extraído do documento' });
+    function lim(label, p) { var x = r2(base * p / 100); rows.push({ label: label, value: x, formula: 'Base × ' + pct(p) + ' = ' + brl(base) + ' × ' + pct(p) }); return x; }
+    var lE = lim('Limite de empréstimos', P.emp), lM = null, lR = null, lC = null;
+    if (rule === 'demais') { lM = lim('Limite RMC', P.rmc); lR = lim('Limite RCC', P.rcc); } else { lC = lim('Limite de cartão (RMC ou RCC)', P.car); }
+    var lT = lim('Limite total consignável', total);
+    function avail(label, limit, used, usedName) {
+      if (used == null) { rows.push({ label: label, value: null, formula: usedName + ' não identificada. Informe o valor (use 0,00 se não houver).' }); return null; }
+      var x = r2(limit - used);
+      rows.push({ label: label, value: x, neg: x < 0, formula: 'Limite − ' + usedName + ' = ' + brl(limit) + ' − ' + brl(used) });
+      if (x < 0) alerts.push('Margem negativa: ' + label.toLowerCase() + ' (' + brl(x) + ').');
+      return x;
+    }
+    var sE = avail('Saldo disponível — empréstimos', lE, v.emp_util, 'Margem utilizada (empréstimos)'), sM = null, sR = null, tot = null;
+    if (rule === 'demais') {
+      sM = avail('Saldo disponível — RMC', lM, v.rmc_util, 'Margem utilizada (RMC)');
+      sR = avail('Saldo disponível — RCC', lR, v.rcc_util, 'Margem utilizada (RCC)');
+      if (v.emp_util != null && v.rmc_util != null && v.rcc_util != null) {
+        tot = r2(v.emp_util + v.rmc_util + v.rcc_util);
+        rows.push({ label: 'Margem utilizada total', value: tot, formula: 'Empréstimos + RMC + RCC = ' + brl(v.emp_util) + ' + ' + brl(v.rmc_util) + ' + ' + brl(v.rcc_util) });
+        avail('Saldo disponível — total', lT, tot, 'Margem utilizada total');
+      } else rows.push({ label: 'Saldo disponível — total', value: null, formula: 'Depende das três margens utilizadas, e ao menos uma não foi identificada.' });
+    } else {
+      var sC = avail('Saldo disponível — cartão', lC, v.rmc_util != null && v.rcc_util != null ? r2(v.rmc_util + v.rcc_util) : null, 'Margem utilizada (RMC + RCC)');
+    }
+    // Resumo: valor do documento é o principal; o cálculo serve de conferência.
+    summary.push({ label: 'Empréstimos', doc: v.emp_disp, calc: sE });
+    if (rule === 'demais') {
+      summary.push({ label: 'RMC (cartão consignado)', doc: v.rmc_disp, calc: sM });
+      summary.push({ label: 'RCC (cartão benefício)', doc: v.rcc_disp, calc: sR });
+    } else {
+      summary.push({ label: 'RMC (cartão consignado)', doc: v.rmc_disp, calc: sC, note: 'BPC/LOAS: só RMC ou RCC' });
+      summary.push({ label: 'RCC (cartão benefício)', doc: v.rcc_disp, calc: sC, note: 'BPC/LOAS: só RMC ou RCC' });
+    }
+    // Conferência com os valores impressos no documento.
+    function cross(label, docVal, calcVal) {
+      if (docVal == null || calcVal == null) return;
+      var d = r2(docVal - calcVal);
+      rows.push({ label: 'Conferência: ' + label + ' (documento)', value: docVal, formula: 'Calculado: ' + brl(calcVal) + ' · diferença: ' + brl(d) });
+      if (Math.abs(d) > 0.02) alerts.push(label + ': o documento mostra ' + brl(docVal) + ' e o cálculo deu ' + brl(calcVal) + '. Confira a regra e os valores.');
+    }
+    cross('Margem consignável — empréstimos', v.emp_cons, lE);
+    if (rule === 'demais') { cross('Margem consignável — RMC', v.rmc_cons, lM); cross('Margem consignável — RCC', v.rcc_cons, lR); }
+    cross('Máximo de comprometimento permitido', v.maxComp, lT);
+    cross('Total comprometido', v.totComp, tot);
+    cross('Margem disponível — empréstimos', v.emp_disp, sE);
+    if (rule === 'demais') { cross('Margem disponível — RMC', v.rmc_disp, sM); cross('Margem disponível — RCC', v.rcc_disp, sR); }
+    // Contratos lidos x resumo e margem utilizada.
+    if (ctr) {
+      var emp = ctr.filter(function (x) { return x.kind === 'emp'; });
+      var nA = emp.filter(function (x) { return x.sit === 'Ativo'; }).length, nS = emp.length - nA;
+      if (v.qAtivos != null && v.qAtivos !== nA) alerts.push('O resumo informa ' + v.qAtivos + ' contrato(s) ativo(s) de empréstimo, mas foram lidos ' + nA + '. Confira a tabela de contratos.');
+      if (v.qSusp != null && v.qSusp !== nS) alerts.push('O resumo informa ' + v.qSusp + ' contrato(s) suspenso(s), mas foram lidos ' + nS + '. Confira a tabela de contratos.');
+      if (emp.length && v.emp_util != null) {
+        var soma = r2(emp.reduce(function (a, x) { return a + x.parcela; }, 0));
+        var res = v.emp_res != null ? v.emp_res : (dash && dash.emp_res ? 0 : null);
+        var d1 = r2(v.emp_util - soma), d2 = res != null ? r2(v.emp_util - r2(soma + res)) : null;
+        if (Math.abs(d1) <= 0.02) {
+          rows.push({ label: 'Conferência: soma das parcelas dos contratos ativos', value: soma, formula: 'Parcelas lidas ' + brl(soma) + ' = margem utilizada em empréstimos ' + brl(v.emp_util) + ' (a reservada já está incluída nas parcelas)' });
+        } else if (d2 !== null && Math.abs(d2) <= 0.02) {
+          rows.push({ label: 'Conferência: parcelas dos contratos ativos + reservada', value: r2(soma + res), formula: 'Parcelas lidas ' + brl(soma) + ' + reservada ' + brl(res) + ' = margem utilizada ' + brl(v.emp_util) });
+        } else {
+          rows.push({ label: 'Conferência: parcelas dos contratos ativos', value: soma, formula: 'Parcelas lidas ' + brl(soma) + ' · margem utilizada ' + brl(v.emp_util) + (res != null ? ' · reservada ' + brl(res) : '') });
+          alerts.push('A soma das parcelas lidas (' + brl(soma) + ') não fecha com a margem utilizada em empréstimos (' + brl(v.emp_util) + '), nem somando a reservada. Pode haver contrato não lido ou lido errado.');
+        }
+      }
+      ['rmc', 'rcc'].forEach(function (k) {
+        var cs = ctr.filter(function (x) { return x.kind === k; }), used = v[k + '_util'];
+        if (!cs.length || used == null) return;
+        var sm = r2(cs.reduce(function (a, x) { return a + x.reservado; }, 0)), dd = r2(used - sm);
+        rows.push({ label: 'Conferência: reservado dos contratos ' + k.toUpperCase() + ' lidos', value: sm, formula: 'Reservado lido ' + brl(sm) + ' vs margem utilizada ' + brl(used) + ' · diferença: ' + brl(dd) });
+        if (Math.abs(dd) > 0.02) alerts.push('O reservado dos contratos ' + k.toUpperCase() + ' lidos (' + brl(sm) + ') não fecha com a margem utilizada (' + brl(used) + ').');
+      });
+    }
+    return out(rule);
+  }
+  // </PURE_INSS>
+ 
+  // ---------- INSS: interface ----------
+  var inss = null; // { fields: { k: { value, origin, line, dash } }, ctr: [...] }
+  function resetInss() { inss = null; $('inssOut').innerHTML = ''; $('btnInss').disabled = true; }
+  function inCfg() {
+    var g = function (id) { return parseFloat(String($(id).value).replace(',', '.')); };
+    return { rule: $('inRegra').value, demais: { emp: g('inDE'), rmc: g('inDM'), rcc: g('inDR') }, bpc: { emp: g('inBE'), car: g('inBC') },
+      bpcEspecies: $('inEsp').value.split(/[^0-9]+/).filter(Boolean).map(Number),
+      kwBpc: kwList($('inKwBpc').value), kwDemais: kwList($('inKwDem').value) };
+  }
+  // ---------- INSS: regras salvas no navegador (localStorage; nada sai do computador) ----------
+  var IN_IDS = ['inRegra', 'inDE', 'inDM', 'inDR', 'inBE', 'inBC', 'inEsp', 'inKwBpc', 'inKwDem'];
+  function inDefaults() {
+    var d = CONFIG.inss;
+    return { inRegra: 'auto', inDE: d.demais.emp, inDM: d.demais.rmc, inDR: d.demais.rcc, inBE: d.bpc.emp, inBC: d.bpc.car,
+      inEsp: d.bpcEspecies, inKwBpc: d.kwBpc, inKwDem: d.kwDemais };
+  }
+  function inFill(vals) { IN_IDS.forEach(function (id) { if (vals[id] != null) $(id).value = vals[id]; }); }
+  function inCfgMsg(s) { $('inCfgMsg').textContent = s; }
+  function inSave() {
+    var o = {}; IN_IDS.forEach(function (id) { o[id] = $(id).value; });
+    try { localStorage.setItem(CONFIG.inss.storageKey, JSON.stringify(o)); inCfgMsg('Regras salvas neste navegador.'); }
+    catch (e) { inCfgMsg('Não foi possível salvar as regras neste navegador. Elas valem só até fechar a página.'); }
+  }
+  function inLoad() {
+    try {
+      var s = localStorage.getItem(CONFIG.inss.storageKey);
+      if (!s) return false;
+      var o = JSON.parse(s);
+      if (!o || typeof o !== 'object') return false;
+      inFill(o); return true;
+    } catch (e) { return false; }
+  }
+  function listBox(parent, items, cls) {
+    if (!items.length) return;
+    var ul = h('ul', cls); items.forEach(function (a) { ul.appendChild(h('li', null, a)); }); parent.appendChild(ul);
+  }
+  // Destaque para o atendente: só exibição, usa os valores que calcInss já devolve (summary, blocks, alerts).
+  var HERO_LABELS = ['Empréstimo', 'Cartão RMC', 'Cartão benefício RCC'];
+  function renderInssHero(r) {
+    var hb = $('inssHero'); if (!hb) return;
+    hb.innerHTML = '';
+    var mods = r.summary.map(function (s, i) {
+      return { label: HERO_LABELS[i] || s.label, note: s.note, val: s.doc != null ? s.doc : s.calc,
+        diverge: s.doc != null && s.calc != null && Math.abs(r2(s.doc - s.calc)) > 0.02 };
+    });
+    var known = mods.filter(function (m) { return m.val != null; });
+    var anyPos = known.some(function (m) { return m.val > 0; });
+    var state, title, reason = '', usedAlert = false;
+    if (r.blocks.length) { state = 'no'; title = '✖ SEM MARGEM'; reason = r.blocks[0]; }
+    else if (!mods.length) { state = 'chk'; title = '⚠ CONFERIR'; reason = r.alerts[0] || 'Não foi possível concluir com os dados lidos.'; usedAlert = !!r.alerts[0]; }
+    else if (anyPos) { state = 'ok'; title = '✔ TEM MARGEM'; }
+    else if (known.length === mods.length) { state = 'no'; title = '✖ SEM MARGEM'; }
+    else { state = 'chk'; title = '⚠ CONFERIR'; reason = 'Algum valor de margem não foi lido. Confira em Ver detalhes.'; }
+    var hero = h('div', 'hero ' + state, title);
+    hero.setAttribute('role', 'status');
+    if (reason) hero.appendChild(h('small', null, reason));
+    hb.appendChild(hero);
+    if (mods.length) {
+      var grid = h('div', 'mods');
+      mods.forEach(function (m) {
+        var on = !r.blocks.length && m.val != null && m.val > 0;
+        var c = h('div', 'mod' + (on ? ' on' : '') + (m.val != null && m.val < 0 ? ' neg' : ''));
+        c.appendChild(h('span', 'l', m.label));
+        c.appendChild(h('span', 'v', m.val == null ? 'Não lido' : brl(m.val)));
+        if (m.note) c.appendChild(h('span', 'n', m.note));
+        grid.appendChild(c);
+      });
+      hb.appendChild(grid);
+    }
+    // Avisos curtos (no máximo 3 linhas + contador do restante).
+    var lines = [];
+    r.blocks.slice(1).forEach(function (b) { lines.push({ t: b, red: true }); });
+    var nConfirm = r.alerts.filter(function (a) { return /^Confirme o tipo/.test(a); }).length;
+    if (nConfirm) lines.push({ t: 'Confirme o tipo de benefício antes de oferecer (o código da espécie não veio no extrato).' });
+    if (mods.some(function (m) { return m.diverge; })) lines.push({ t: 'Documento e cálculo não batem: confira em Ver detalhes.' });
+    if (mods.length && known.length < mods.length && state !== 'chk') lines.push({ t: 'Algum valor não foi lido: confira em Ver detalhes.' });
+    var others = r.alerts.length - nConfirm - (usedAlert ? 1 : 0) + Math.max(0, lines.length - 3);
+    lines = lines.slice(0, 3);
+    if (others > 0) lines.push({ t: 'Há ' + others + ' outro(s) aviso(s) em Ver detalhes.' });
+    if (lines.length) {
+      var ul = h('ul', 'avisos');
+      lines.forEach(function (l) { ul.appendChild(h('li', l.red ? 'red' : null, '⚠ ' + l.t)); });
+      hb.appendChild(ul);
+    }
+  }
+  function renderInssResults() {
+    var box = $('inssRes'); if (!box || !inss) return;
+    box.innerHTML = '';
+    var v = {}, dash = {};
+    INSS_FIELDS.forEach(function (f) { v[f.k] = inss.fields[f.k].value; dash[f.k] = inss.fields[f.k].dash; });
+    var r = calcInss(v, inCfg(), inss.ctr, dash);
+    renderInssHero(r);
+    listBox(box, r.blocks, 'alerts stop');
+    if (r.summary.length) {
+      box.appendChild(h('h3', 'sec', 'Resumo — margem disponível'));
+      var sw = h('div', 'scroll'), st = h('table'), sh = h('tr');
+      ['Modalidade', 'Margem disponível', 'Origem do valor', 'Conferência (calculado)', 'Situação'].forEach(function (x) { sh.appendChild(h('th', null, x)); });
+      st.appendChild(sh);
+      r.summary.forEach(function (s) {
+        var val = s.doc != null ? s.doc : s.calc, tr = h('tr');
+        var tdL = h('td', null, s.label); if (s.note) { tdL.appendChild(h('div', 'orig', s.note)); } tr.appendChild(tdL);
+        tr.appendChild(h('td', 'num' + (val != null && val < 0 ? ' neg' : ''), val == null ? 'Indisponível' : brl(val)));
+        tr.appendChild(h('td', 'orig', s.doc != null ? 'Documento (extrato INSS)' : s.calc != null ? 'Calculado (estimativa: confirmar)' : '—'));
+        var diverge = s.doc != null && s.calc != null && Math.abs(r2(s.doc - s.calc)) > 0.02;
+        tr.appendChild(h('td', 'num', s.calc == null ? '—' : brl(s.calc) + (diverge ? ' (diverge)' : '')));
+        var sit, cls;
+        if (r.blocks.length) { sit = 'Não indicar'; cls = 'badge b-warn'; }
+        else if (val == null) { sit = 'Conferir'; cls = 'badge b-warn'; }
+        else if (diverge) { sit = 'Divergente: conferir'; cls = 'badge b-warn'; }
+        else if (val > 0) { sit = 'Disponível'; cls = 'badge b-ok'; }
+        else { sit = 'Sem margem'; cls = 'badge b-info'; }
+        var tdS = h('td'); tdS.appendChild(h('span', cls, sit)); tr.appendChild(tdS);
+        st.appendChild(tr);
+      });
+      sw.appendChild(st); box.appendChild(sw);
+    }
+    listBox(box, r.infos, 'alerts info'); listBox(box, r.alerts, 'alerts');
+    if (r.rows.length) {
+      box.appendChild(h('h3', 'sec', 'Resultado (origem: calculado)'));
+      var wrap = h('div', 'scroll'), t = h('table'), hd = h('tr');
+      ['Indicador', 'Valor', 'Fórmula / origem'].forEach(function (x) { hd.appendChild(h('th', null, x)); });
+      t.appendChild(hd);
+      r.rows.forEach(function (row) {
+        var tr = h('tr');
+        tr.appendChild(h('td', null, row.label));
+        tr.appendChild(h('td', 'num' + (row.neg ? ' neg' : ''), row.plain ? '—' : row.value == null ? 'Indisponível' : brl(row.value)));
+        tr.appendChild(h('td', 'orig', row.formula));
+        t.appendChild(tr);
+      });
+      wrap.appendChild(t); box.appendChild(wrap);
+    }
+  }
+  function analyzeInss() {
+    var text = el.out.value;
+    if (!text.trim()) { setStatus('Não há texto lido para analisar. Processe um documento primeiro.', 'warn'); return; }
+    var found = extractInss(text), n = 0, out = $('inssOut');
+    inss = { fields: {}, ctr: extractContracts(text) };
+    INSS_FIELDS.forEach(function (f) {
+      var d = found[f.k];
+      if (d) { n++; inss.fields[f.k] = { value: d.value, origin: d.dash ? 'dash' : 'auto', line: d.line, dash: !!d.dash }; }
+      else inss.fields[f.k] = { value: null, origin: 'none', line: '', dash: false };
+    });
+    out.innerHTML = '';
+    if (n === 0) listBox(out, ['Nenhum campo do extrato INSS foi reconhecido. Informe os valores manualmente ou confira o texto extraído.'], 'alerts');
+    // Topo: destaque para o atendente. Todo o restante fica dentro de "Ver detalhes".
+    var heroBox = h('div'); heroBox.id = 'inssHero'; out.appendChild(heroBox);
+    var det = h('details', 'det'); det.appendChild(h('summary', null, 'Ver detalhes'));
+    out.appendChild(det); out = det;
+    out.appendChild(h('h3', 'sec', 'Campos identificados (edite para corrigir)'));
+    var wrap = h('div', 'scroll'), t = h('table'), hd = h('tr');
+    ['Campo', 'Valor', 'Origem', 'Texto original'].forEach(function (x) { hd.appendChild(h('th', null, x)); });
+    t.appendChild(hd);
+    INSS_FIELDS.forEach(function (f) {
+      var d = inss.fields[f.k], tr = h('tr');
+      tr.appendChild(h('td', null, f.t));
+      var inp = h('input', 'val' + (f.type === 'text' ? ' txt' : '')); inp.type = 'text';
+      if (f.type === 'money') { inp.inputMode = 'decimal'; inp.placeholder = '0,00'; }
+      inp.value = d.value == null ? '' : f.type === 'money' ? fmtNum(d.value) : String(d.value);
+      inp.setAttribute('aria-label', f.t);
+      var tdI = h('td'); tdI.appendChild(inp); tr.appendChild(tdI);
+      var tdB = h('td'), b = h('span'); badge(b, d.origin); tdB.appendChild(b); tr.appendChild(tdB);
+      tr.appendChild(h('td', 'orig', d.line || '—'));
+      inp.addEventListener('change', function () {
+        var s = inp.value.trim(), bad = false;
+        inp.removeAttribute('aria-invalid');
+        if (!s) { d.value = null; }
+        else if (f.type === 'money') { var p = parseInput(s); if (p.invalid) bad = true; else { d.value = p.value; inp.value = fmtNum(p.value); } }
+        else if (f.type === 'int') { if (/^\d+$/.test(s)) d.value = parseInt(s, 10); else bad = true; }
+        else d.value = s;
+        if (bad) inp.setAttribute('aria-invalid', 'true');
+        if (bad) d.value = null;
+        d.dash = false; d.origin = (!s || bad) ? 'none' : 'man';
+        badge(b, d.origin); renderInssResults();
+      });
+      t.appendChild(tr);
+    });
+    wrap.appendChild(t); out.appendChild(wrap);
+ 
+    function ctrTable(title, rows, heads, cells) {
+      out.appendChild(h('h3', 'sec', title));
+      if (!rows.length) { out.appendChild(h('p', 'orig', 'Nenhum contrato lido nesta seção.')); return; }
+      var w = h('div', 'scroll'), t = h('table'), r0 = h('tr');
+      heads.forEach(function (x) { r0.appendChild(h('th', null, x)); }); t.appendChild(r0);
+      rows.forEach(function (c) {
+        var tr = h('tr');
+        cells(c).forEach(function (x) { tr.appendChild(h('td', x.num ? 'num' : x.orig ? 'orig' : null, x.t)); });
+        t.appendChild(tr);
+      });
+      w.appendChild(t); out.appendChild(w);
+    }
+    ctrTable('Empréstimos ativos e suspensos lidos (' + inss.ctr.filter(function (c) { return c.kind === 'emp'; }).length + '; edição na Etapa 5)',
+      inss.ctr.filter(function (c) { return c.kind === 'emp'; }),
+      ['Banco (cód.)', 'Situação', 'Parcela', 'Qtde parcelas', 'Início', 'Fim', 'Valores seguintes (emprestado/liberado)', 'Texto original'],
+      function (c) { return [{ t: c.cod || 'Não identificado' }, { t: c.sit }, { t: brl(c.parcela), num: true }, { t: String(c.qtd), num: true }, { t: c.ini }, { t: c.fim }, { t: c.extra.length ? c.extra.map(brl).join(' · ') : '—' }, { t: c.line, orig: true }]; });
+    ctrTable('Cartões ativos e suspensos lidos',
+      inss.ctr.filter(function (c) { return c.kind !== 'emp'; }),
+      ['Tipo', 'Banco', 'Situação', 'Limite do cartão', 'Reservado', 'Texto original'],
+      function (c) { return [{ t: c.kind.toUpperCase() }, { t: c.bank || 'Não identificado' }, { t: c.sit }, { t: brl(c.limite), num: true }, { t: brl(c.reservado), num: true }, { t: c.line, orig: true }]; });
+    var res = h('div'); res.id = 'inssRes'; out.appendChild(res);
+    renderInssResults();
+    setStatus(n + ' de ' + INSS_FIELDS.length + ' campos e ' + inss.ctr.length + ' contrato(s) ativo(s)/suspenso(s) lidos. Confira antes de usar o resultado.', n ? 'ok' : 'warn');
+  }
+  (function initInss() {
+    inFill(inDefaults());
+    if (inLoad()) inCfgMsg('Regras carregadas do que foi salvo neste navegador.');
+    IN_IDS.forEach(function (id) { $(id).addEventListener('change', function () { inSave(); renderInssResults(); }); });
+    $('inReset').addEventListener('click', function () {
+      try { localStorage.removeItem(CONFIG.inss.storageKey); } catch (e) {}
+      inFill(inDefaults()); renderInssResults();
+      inCfgMsg('Regras restauradas para o padrão.');
+    });
+    $('btnInss').addEventListener('click', analyzeInss);
+  })();
+ 
+  // ---------- Limpar ----------
+  function clearAll(keepStatus) {
+    state.file = null; state.kind = null; state.busy = false;
+    el.input.value = '';           // permite escolher o mesmo arquivo de novo
+    revokePreview(); setProgress(null); resetDiag();
+    if (!keepStatus) setStatus('Aguardando arquivo.', '');
+    refreshButtons();
+  }
+ 
+  // ---------- Eventos ----------
+  el.input.addEventListener('change', function () {
+    var f = el.input.files && el.input.files[0];
+    if (f) receiveFile(f);
+  });
+  el.bRep.addEventListener('click', function () { el.input.value = ''; el.input.click(); });
+  el.bClr.addEventListener('click', function () { clearAll(false); });
+  el.bProc.addEventListener('click', processFile);
+ 
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    el.drop.addEventListener(ev, function (e) { e.preventDefault(); el.drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    el.drop.addEventListener(ev, function (e) { e.preventDefault(); el.drop.classList.remove('over'); });
+  });
+  el.drop.addEventListener('drop', function (e) {
+    var files = e.dataTransfer && e.dataTransfer.files;
+    if (!files || !files.length) { setStatus('Nenhum arquivo recebido no arraste. Tente de novo.', 'err'); return; }
+    if (files.length > 1) setStatus('Mais de um arquivo foi arrastado; apenas o primeiro será usado.', 'warn');
+    receiveFile(files[0]);
+  });
+  // Evita que soltar fora da área abra o arquivo no navegador
+  ['dragover', 'drop'].forEach(function (ev) {
+    window.addEventListener(ev, function (e) { e.preventDefault(); });
+  });
+ 
+  // Erros de JavaScript viram mensagem visível
+  window.addEventListener('error', function (e) {
+    showErrors(['Erro interno: ' + (e.message || 'desconhecido')]);
+    setStatus('Ocorreu um erro inesperado. Recarregue a página e tente novamente.', 'err');
+  });
+  window.addEventListener('unhandledrejection', function () {
+    showErrors(['Erro interno em operação assíncrona.']);
+    setStatus('Ocorreu um erro inesperado. Recarregue a página e tente novamente.', 'err');
+  });
+ 
+  refreshButtons();
+})();
+</script>
+</body>
+</html>

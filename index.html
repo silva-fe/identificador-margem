@@ -72,6 +72,7 @@
   .hero.ok{background:var(--ok-bg);color:var(--ok);border:2px solid var(--ok)}
   .hero.no{background:var(--err-bg);color:var(--err);border:2px solid var(--err)}
   .hero.chk{background:var(--warn-bg);color:var(--warn);border:2px solid var(--warn)}
+  .hero.neutro{background:var(--info-bg);color:var(--brand-dk);border:2px solid var(--line)}
   .hero small{display:block;font-size:14px;font-weight:600;margin-top:6px;letter-spacing:0}
   .mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
   .mod{border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center;background:#fafcfc;color:var(--muted)}
@@ -87,6 +88,17 @@
   details.det{margin-top:16px}
   details.det>summary{display:inline-block;cursor:pointer;padding:9px 16px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:14px;font-weight:600}
   details.det[open]>summary{margin-bottom:6px}
+  /* Pacote de melhorias (pedido5) */
+  ul.avisos li.gray{background:#eef1f3;color:var(--muted)}
+  .pontos{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+  .pontos h4{margin:0 0 2px;font-size:14px}
+  .pontos ul.avisos{margin:0}
+  .especie{text-align:center;font-size:15px;font-weight:600;margin-top:8px;color:var(--ink)}
+  .escolha{margin-top:12px;padding:12px 14px;background:var(--warn-bg);color:var(--warn);border-radius:8px;font-size:14px}
+  .escolha .actions{margin-top:8px}
+  .cfg.top{margin:14px 0 0}
+  .copia{width:100%;margin-top:8px;font:13px/1.4 ui-monospace,Consolas,monospace}
+  .rodape{margin-top:24px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);text-align:center}
   .cfg select{width:100%;margin-top:3px;font:inherit;padding:6px 8px;border:1px solid #b9c8ce;border-radius:6px;background:#fff;color:var(--ink)}
   input.val.txt{width:100%;max-width:300px;text-align:left}
   img.prev{max-width:100%;max-height:260px;margin-top:14px;border:1px solid var(--line);border-radius:6px;display:none}
@@ -98,6 +110,14 @@
     main{padding:18px}
     dl{grid-template-columns:1fr;gap:2px}
     dt{margin-top:8px}
+    nav a{padding:6px 8px}
+    .card{padding:14px}
+    .mods{grid-template-columns:1fr}
+    .hero{font-size:24px;padding:14px}
+    .mod .v{font-size:24px}
+    .mod.on .v{font-size:28px}
+    .actions button{flex:1 1 100%}
+    details.det>summary{display:block;text-align:center}
   }
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -114,7 +134,7 @@
  
 <main id="importacao">
   <h2>Importação e diagnóstico</h2>
-  <p class="sub">Etapa 4 de 6. Selecione o extrato do cliente (PDF, PNG ou JPG). O arquivo é lido somente neste navegador e não é enviado a nenhum serviço.</p>
+  <p class="sub">Selecione o extrato do cliente (PDF, PNG ou JPG). O arquivo é lido somente neste navegador e não é enviado a nenhum serviço.</p>
  
   <section class="card" aria-labelledby="t-imp">
     <h3 id="t-imp">Arquivo do extrato</h3>
@@ -132,31 +152,26 @@
       <button class="primary" id="btnProcess" disabled>Processar documento</button>
       <button id="btnReplace" disabled>Selecionar outro arquivo</button>
       <button id="btnClear" disabled>Remover arquivo</button>
+      <button id="btnNovo" type="button">Novo cliente</button>
     </div>
+    <div class="escolha" id="tipoEscolha" hidden>
+      Não consegui identificar o tipo de extrato. É INSS ou SIAPE?
+      <div class="actions">
+        <button class="primary" id="escInss" type="button">É INSS</button>
+        <button class="primary" id="escSiape" type="button">É SIAPE</button>
+      </div>
+    </div>
+    <details class="cfg top"><summary>Validade do extrato (salva neste navegador)</summary>
+      <div class="g">
+        <label>Sem aviso até (dias)<input id="vaOk" type="number" step="1" min="0"></label>
+        <label>Aviso amarelo até (dias)<input id="vaWarn" type="number" step="1" min="0"></label>
+      </div>
+      <p class="note">Acima do segundo limite o aviso fica vermelho.</p>
+      <div class="actions"><button id="vaReset" type="button">Restaurar padrão</button></div>
+      <p class="note" id="vaMsg" role="status" aria-live="polite"></p>
+    </details>
   </section>
  
-  <section class="card" aria-labelledby="t-diag">
-    <h3 id="t-diag">Diagnóstico</h3>
-    <dl>
-      <dt>Nome do arquivo</dt><dd id="dName">—</dd>
-      <dt>Tamanho</dt><dd id="dSize">—</dd>
-      <dt>Tipo MIME informado</dt><dd id="dMime">—</dd>
-      <dt>Formato detectado</dt><dd id="dSig">—</dd>
-      <dt>Páginas (PDF)</dt><dd id="dPages">—</dd>
-      <dt>Método de leitura</dt><dd id="dMethod">—</dd>
-      <dt>Confiança do OCR</dt><dd id="dConf">—</dd>
-      <dt>Estado da importação</dt><dd id="dImport">Nenhum arquivo</dd>
-      <dt>Estado do processamento</dt><dd id="dProc">Não iniciado</dd>
-      <dt>Erros encontrados</dt>
-      <dd><ul class="errs none" id="dErrs"><li>Nenhum erro.</li></ul></dd>
-    </dl>
-  </section>
- 
-  <section class="card" aria-labelledby="t-txt">
-    <h3 id="t-txt">Texto extraído para conferência</h3>
-    <textarea id="out" readonly rows="14" placeholder="O texto lido do documento aparece aqui depois do processamento."></textarea>
-    <p class="note">PDF.js e Tesseract.js são carregados de cdnjs.cloudflare.com. Na primeira leitura por OCR, o idioma português também é baixado. O conteúdo do documento é processado neste navegador e não é enviado a nenhum servidor.</p>
-  </section>
   <section class="card" aria-labelledby="t-siape">
     <h3 id="t-siape">Identificador de margem SIAPE</h3>
     <details class="cfg"><summary>Regras e percentuais (editáveis nesta sessão)</summary>
@@ -192,6 +207,28 @@
     <div class="actions"><button class="primary" id="btnInss" disabled>Identificar margem INSS</button></div>
     <div id="inssOut"></div>
   </section>
+  <section class="card" aria-labelledby="t-tec">
+   <details class="det" id="detTec"><summary id="t-tec">Ver texto lido e diagnóstico</summary>
+    <h3 class="sec" id="t-diag">Diagnóstico</h3>
+    <dl>
+      <dt>Nome do arquivo</dt><dd id="dName">—</dd>
+      <dt>Tamanho</dt><dd id="dSize">—</dd>
+      <dt>Tipo MIME informado</dt><dd id="dMime">—</dd>
+      <dt>Formato detectado</dt><dd id="dSig">—</dd>
+      <dt>Páginas (PDF)</dt><dd id="dPages">—</dd>
+      <dt>Método de leitura</dt><dd id="dMethod">—</dd>
+      <dt>Confiança do OCR</dt><dd id="dConf">—</dd>
+      <dt>Estado da importação</dt><dd id="dImport">Nenhum arquivo</dd>
+      <dt>Estado do processamento</dt><dd id="dProc">Não iniciado</dd>
+      <dt>Erros encontrados</dt>
+      <dd><ul class="errs none" id="dErrs"><li>Nenhum erro.</li></ul></dd>
+    </dl>
+    <h3 class="sec" id="t-txt">Texto extraído para conferência (CPF mascarado)</h3>
+    <textarea id="out" readonly rows="14" placeholder="O texto lido do documento aparece aqui depois do processamento."></textarea>
+    <p class="note">PDF.js e Tesseract.js são carregados de cdnjs.cloudflare.com. Na primeira leitura por OCR, o idioma português também é baixado. O conteúdo do documento é processado neste navegador e não é enviado a nenhum servidor.</p>
+   </details>
+  </section>
+  <footer class="rodape" id="rodape"></footer>
 </main>
  
 <script>
@@ -209,6 +246,9 @@
       kwBpc: 'amparo, assistencial, assistencia, loas, bpc, prestacao continuada, auxilio inclusao',
       kwDemais: 'aposentadoria, pensao',
       storageKey: 'identificadorMargem.regrasINSS.v1' },
+    // Validade do extrato (dias): até "ok" sem aviso; até "warn" aviso amarelo; acima, vermelho. Editável e salvo no navegador.
+    validade: { ok: 2, warn: 7, storageKey: 'identificadorMargem.validade.v1' },
+    versao: { num: '1.5', data: '01/12/2026' },
     minCharsPerPage: 15,   // abaixo disso a página é tratada como digitalizada (OCR)
     maxOcrPages: 30,
     ocrScale: 2,
@@ -266,6 +306,7 @@
     el.bRep.disabled = state.busy;
     el.bClr.disabled = !state.file || state.busy;
     el.bRep.disabled = state.busy;
+    $('btnNovo').disabled = state.busy;
   }
   function revokePreview() {
     if (state.prevUrl) { URL.revokeObjectURL(state.prevUrl); state.prevUrl = null; }
@@ -477,7 +518,7 @@
  
       var all = parts.join('\n\n');
       var hasText = parts.some(function (p) { return p.split('\n').slice(1).join('').replace(/\s/g, '').length > 0; });
-      el.out.value = all; el.bSiape.disabled = !hasText; $('btnInss').disabled = !hasText;
+      el.out.value = mascararCpf(all); el.bSiape.disabled = !hasText; $('btnInss').disabled = !hasText;
       el.dMethod.textContent = nDig && nOcr ? 'Misto: ' + nDig + ' pág. digital(is), ' + nOcr + ' por OCR'
         : nDig ? 'PDF digital (' + nDig + ' pág.)' : 'OCR (' + nOcr + (nOcr > 1 ? ' páginas' : ' página') + ')';
       if (confs.length) {
@@ -487,6 +528,7 @@
       if (hasText) {
         el.dProc.textContent = 'Leitura concluída';
         setStatus('Leitura concluída. Confira o texto extraído abaixo.', 'ok');
+        detectarEAnalisar();
       } else {
         el.dProc.textContent = 'Concluído, mas nenhum texto foi reconhecido';
         showErrors(['Nenhum texto reconhecido. Tente um arquivo mais nítido ou com maior resolução.']);
@@ -743,11 +785,60 @@
     cell.textContent = ORIGIN[origin];
     cell.className = 'badge ' + (origin === 'auto' ? 'b-ok' : (origin === 'man' || origin === 'dash') ? 'b-info' : 'b-warn');
   }
+  // Destaque para o atendente (SIAPE): só exibição. Usa os valores lidos e as linhas que calcSiape já devolve.
+  // Critério igual ao INSS: valor líquido do documento primeiro; se faltar, o valor calculado.
+  function renderSiapeHero(v, r) {
+    var hb = $('siapeHero'); if (!hb) return;
+    hb.innerHTML = '';
+    function rowVal(label) { for (var i = 0; i < r.rows.length; i++) { if (r.rows[i].label === label) return r.rows[i].value; } return null; }
+    var mods = [
+      { label: 'Empréstimo', doc: v.liqGlob, calc: v.liqGlob != null ? rowVal('Conferência: margem calculada — empréstimos') : rowVal('Saldo disponível — empréstimos (estimado)') },
+      { label: 'Cartão', doc: v.liqCar, calc: rowVal('Saldo disponível — cartão') },
+      { label: 'Cartão benefício', doc: v.liqBen, calc: rowVal('Saldo disponível — cartão benefício') }
+    ].map(function (m) {
+      m.val = m.doc != null ? m.doc : m.calc;
+      m.diverge = m.doc != null && m.calc != null && Math.abs(r2(m.doc - m.calc)) > 0.02;
+      return m;
+    });
+    var known = mods.filter(function (m) { return m.val != null; });
+    var maxV = known.length ? Math.max.apply(null, known.map(function (m) { return m.val; })) : null;
+    var state, title, reason = '', usedAlert = 0;
+    if (!r.rows.length) { state = 'chk'; title = '⚠ CONFERIR'; reason = r.alerts[r.alerts.length - 1] || 'Não foi possível concluir com os dados lidos.'; usedAlert = r.alerts.length ? 1 : 0; }
+    else if (maxV != null && maxV > 0) { state = 'ok'; title = '✔ TEM MARGEM'; }
+    else if (known.length === mods.length) { state = 'no'; title = '✖ SEM MARGEM'; }
+    else { state = 'chk'; title = '⚠ CONFERIR'; reason = 'Algum valor de margem não foi lido. Confira em Ver detalhes.'; }
+    // Topo neutro: só o título. O estado interno (state/reason) continua servindo para os pontos de atenção.
+    var hero = h('div', 'hero neutro', 'MARGEM DISPONÍVEL');
+    hero.setAttribute('role', 'status');
+    hb.appendChild(hero);
+    var grid = h('div', 'mods');
+    mods.forEach(function (m) {
+      var c = h('div', 'mod' + classeCard(m.val, false));
+      c.appendChild(h('span', 'l', m.label));
+      c.appendChild(h('span', 'v', m.val == null ? 'Não lido' : brl(m.val)));
+      if (m.val != null && m.doc == null) c.appendChild(h('span', 'n', 'Calculado (estimativa: confirmar)'));
+      grid.appendChild(c);
+    });
+    hb.appendChild(grid);
+    // Pontos de atenção (desenhados numa caixa única por finalizarResultado).
+    var pontos = [], covered = 0;
+    if (state === 'chk' && reason) pontos.push({ t: reason, cls: '' });
+    var negAlerts = r.alerts.filter(function (a) { return /negativ/i.test(a); }).length;
+    if (mods.some(function (m) { return m.val != null && m.val < 0; })) { pontos.push({ t: 'Margem negativa: não indicar contratação nessa modalidade.', cls: 'red' }); covered += negAlerts; }
+    if (siape.notes && siape.notes.length) pontos.push({ t: 'Confirme se o documento é um extrato SIAPE (poucos rótulos reconhecidos).', cls: '' });
+    // Divergência documento x cálculo: só aparece em Ver detalhes, exceto extrato lido por OCR com diferença grande.
+    if (mods.some(function (m) { return m.diverge; })) { covered += r.alerts.filter(function (a) { return /diverge da margem líquida/.test(a); }).length; }
+    if (avisoOcr(mods)) pontos.push({ t: AVISO_OCR, cls: '' });
+    if (known.length < mods.length && state !== 'chk') pontos.push({ t: 'Algum valor não foi lido: confira em Ver detalhes.', cls: '' });
+    var others = Math.max(0, r.alerts.length - usedAlert - covered);
+    finalizarResultado(hb, { kind: 'siape', state: state, mods: mods, blocks: [], pontos: pontos, others: others });
+  }
   function renderResults() {
     var box = $('siapeRes'); if (!box || !siape) return;
     box.innerHTML = '';
     var v = {}; SIAPE_FIELDS.forEach(function (f) { v[f.k] = siape.fields[f.k].value; });
     var r = calcSiape(v, cfg());
+    renderSiapeHero(v, r);
     if (r.alerts.length) {
       var ul = h('ul', 'alerts'); r.alerts.forEach(function (a) { ul.appendChild(h('li', null, a)); });
       box.appendChild(h('h3', 'sec', 'Alertas')); box.appendChild(ul);
@@ -767,7 +858,7 @@
       wrap.appendChild(t); box.appendChild(wrap);
     }
   }
- 
+
   function analyzeSiape() {
     var text = el.out.value;
     if (!text.trim()) { setStatus('Não há texto lido para analisar. Processe um documento primeiro.', 'warn'); return; }
@@ -785,6 +876,11 @@
       else notes.push('A palavra "SIAPE" não aparece no texto lido e poucos rótulos foram reconhecidos. Confirme se o documento é um extrato SIAPE.');
     }
     if (n === 0) notes.push('Nenhum rótulo de margem foi reconhecido. Informe os valores manualmente ou confira o texto extraído.');
+    siape.notes = notes;
+    // Topo: destaque para o atendente. Todo o restante fica dentro de "Ver detalhes".
+    var heroBox = h('div'); heroBox.id = 'siapeHero'; out.appendChild(heroBox);
+    var det = h('details', 'det'); det.appendChild(h('summary', null, 'Ver detalhes'));
+    out.appendChild(det); out = det;
     [[notes, 'alerts'], [info, 'alerts info']].forEach(function (g) {
       if (!g[0].length) return;
       var un = h('ul', g[1]); g[0].forEach(function (a) { un.appendChild(h('li', null, a)); }); out.appendChild(un);
@@ -1111,22 +1207,21 @@
         diverge: s.doc != null && s.calc != null && Math.abs(r2(s.doc - s.calc)) > 0.02 };
     });
     var known = mods.filter(function (m) { return m.val != null; });
-    var anyPos = known.some(function (m) { return m.val > 0; });
+    var maxV = known.length ? Math.max.apply(null, known.map(function (m) { return m.val; })) : null;
     var state, title, reason = '', usedAlert = false;
-    if (r.blocks.length) { state = 'no'; title = '✖ SEM MARGEM'; reason = r.blocks[0]; }
+    if (r.blocks.length) { state = 'no'; title = '✖ SEM MARGEM'; reason = 'Impedimento no benefício: veja os pontos de atenção.'; }
     else if (!mods.length) { state = 'chk'; title = '⚠ CONFERIR'; reason = r.alerts[0] || 'Não foi possível concluir com os dados lidos.'; usedAlert = !!r.alerts[0]; }
-    else if (anyPos) { state = 'ok'; title = '✔ TEM MARGEM'; }
+    else if (maxV != null && maxV > 0) { state = 'ok'; title = '✔ TEM MARGEM'; }
     else if (known.length === mods.length) { state = 'no'; title = '✖ SEM MARGEM'; }
     else { state = 'chk'; title = '⚠ CONFERIR'; reason = 'Algum valor de margem não foi lido. Confira em Ver detalhes.'; }
-    var hero = h('div', 'hero ' + state, title);
+    // Topo neutro: só o título. O estado interno (state/reason) continua servindo para os pontos de atenção.
+    var hero = h('div', 'hero neutro', 'MARGEM DISPONÍVEL');
     hero.setAttribute('role', 'status');
-    if (reason) hero.appendChild(h('small', null, reason));
     hb.appendChild(hero);
     if (mods.length) {
       var grid = h('div', 'mods');
       mods.forEach(function (m) {
-        var on = !r.blocks.length && m.val != null && m.val > 0;
-        var c = h('div', 'mod' + (on ? ' on' : '') + (m.val != null && m.val < 0 ? ' neg' : ''));
+        var c = h('div', 'mod' + classeCard(m.val, r.blocks.length > 0));
         c.appendChild(h('span', 'l', m.label));
         c.appendChild(h('span', 'v', m.val == null ? 'Não lido' : brl(m.val)));
         if (m.note) c.appendChild(h('span', 'n', m.note));
@@ -1134,21 +1229,21 @@
       });
       hb.appendChild(grid);
     }
-    // Avisos curtos (no máximo 3 linhas + contador do restante).
-    var lines = [];
-    r.blocks.slice(1).forEach(function (b) { lines.push({ t: b, red: true }); });
+    // Pontos de atenção (desenhados numa caixa única por finalizarResultado).
+    var pontos = [];
+    // Impedimentos em vermelho; o bloqueio para empréstimo vem primeiro, com texto próprio.
+    var bloq = r.blocks.filter(function (b) { return /bloqueado/i.test(b); });
+    if (bloq.length) pontos.push({ t: 'Benefício BLOQUEADO para empréstimo. Não indicar contratação até o desbloqueio.', cls: 'red' });
+    r.blocks.forEach(function (b) { if (!/bloqueado/i.test(b)) pontos.push({ t: b, cls: 'red' }); });
+    if (state === 'chk' && reason) pontos.push({ t: reason, cls: '' });
     var nConfirm = r.alerts.filter(function (a) { return /^Confirme o tipo/.test(a); }).length;
-    if (nConfirm) lines.push({ t: 'Confirme o tipo de benefício antes de oferecer (o código da espécie não veio no extrato).' });
-    if (mods.some(function (m) { return m.diverge; })) lines.push({ t: 'Documento e cálculo não batem: confira em Ver detalhes.' });
-    if (mods.length && known.length < mods.length && state !== 'chk') lines.push({ t: 'Algum valor não foi lido: confira em Ver detalhes.' });
-    var others = r.alerts.length - nConfirm - (usedAlert ? 1 : 0) + Math.max(0, lines.length - 3);
-    lines = lines.slice(0, 3);
-    if (others > 0) lines.push({ t: 'Há ' + others + ' outro(s) aviso(s) em Ver detalhes.' });
-    if (lines.length) {
-      var ul = h('ul', 'avisos');
-      lines.forEach(function (l) { ul.appendChild(h('li', l.red ? 'red' : null, '⚠ ' + l.t)); });
-      hb.appendChild(ul);
-    }
+    if (nConfirm) pontos.push({ t: 'Confirme o tipo de benefício antes de oferecer (o código da espécie não veio no extrato).', cls: '' });
+    // Divergência documento x cálculo: só aparece em Ver detalhes, exceto extrato lido por OCR com diferença grande.
+    var nDiv = r.alerts.filter(function (a) { return /^Margem disponível — .*: o documento mostra/.test(a); }).length;
+    if (avisoOcr(mods)) pontos.push({ t: AVISO_OCR, cls: '' });
+    if (mods.length && known.length < mods.length && state !== 'chk') pontos.push({ t: 'Algum valor não foi lido: confira em Ver detalhes.', cls: '' });
+    var others = Math.max(0, r.alerts.length - nConfirm - nDiv - (usedAlert ? 1 : 0));
+    finalizarResultado(hb, { kind: 'inss', state: state, mods: mods, blocks: r.blocks, pontos: pontos, others: others });
   }
   function renderInssResults() {
     var box = $('inssRes'); if (!box || !inss) return;
@@ -1279,6 +1374,256 @@
     $('btnInss').addEventListener('click', analyzeInss);
   })();
  
+  // =====================================================================
+  // ---------- Pacote de melhorias (pedido5): só exibição e apoio ----------
+  // Nada aqui altera cálculos, o TEM/SEM MARGEM ou o aviso dos 40%.
+  // =====================================================================
+
+  // ETAPA E — CPF mascarado (123.***.***-45). O nº de benefício INSS (###.###.###-#) não é afetado.
+  function mascararCpf(s) {
+    return String(s)
+      .replace(/\b(\d{3})\.\d{3}\.\d{3}-(\d{2})\b/g, '$1.***.***-$2')
+      .replace(/(\bcpf\b\s*:?\s*)(\d{3})\d{6}(\d{2})\b/gi, '$1$2.***.***-$3');
+  }
+
+  // ETAPA A — Data de emissão do extrato.
+  // SIAPE: "Emitido em DD/MM/AAAA HH:MM:SS". INSS: rodapé de cada página "DD/MM/AAAA HH:MM:SS" (a mais repetida).
+  function dataValida(d, m, y) {
+    var dt = new Date(y, m - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d ? dt : null;
+  }
+  function fmtData(dt) { return ('0' + dt.getDate()).slice(-2) + '/' + ('0' + (dt.getMonth() + 1)).slice(-2) + '/' + dt.getFullYear(); }
+  function lerEmissao(text, kind) {
+    var m = String(text).match(/emitido\s+em\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/i), dt;
+    if (m && (dt = dataValida(+m[1], +m[2], +m[3]))) return dt;
+    if (kind !== 'inss') return null; // no SIAPE as datas com hora são dos contratos
+    var re = /\b(\d{2})\/(\d{2})\/(\d{4})\s+\d{2}:\d{2}(?::\d{2})?\b/g, cnt = {}, best = null, x;
+    while ((x = re.exec(text))) {
+      var k = x[1] + '/' + x[2] + '/' + x[3];
+      cnt[k] = (cnt[k] || 0) + 1;
+      if (!best || cnt[k] > cnt[best]) best = k;
+    }
+    if (!best) return null;
+    var p = best.split('/');
+    return dataValida(+p[0], +p[1], +p[2]);
+  }
+  function valCfg() {
+    var a = parseInt($('vaOk').value, 10), b = parseInt($('vaWarn').value, 10);
+    return { ok: isFinite(a) && a >= 0 ? a : CONFIG.validade.ok, warn: isFinite(b) && b >= 0 ? b : CONFIG.validade.warn };
+  }
+  // Retorna { cls: ''|'red'|'gray', t, curto } ou null (sem aviso).
+  function avisoValidade(dt) {
+    if (!dt) return { cls: 'gray', t: 'Não foi possível ler a data de emissão. Confira a data no documento.', curto: 'Data de emissão do extrato não identificada.' };
+    var hoje = new Date(); hoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+    var dias = Math.round((hoje - dt) / 864e5), c = valCfg(), d = fmtData(dt);
+    var txtDias = dias === 1 ? '1 dia' : dias + ' dias';
+    if (dias < 0) return { cls: 'gray', t: 'A data de emissão (' + d + ') está no futuro. Confira a data do documento e a do computador.', curto: 'Data de emissão no futuro (' + d + '): conferir.' };
+    if (dias <= c.ok) return null;
+    if (dias <= c.warn) return { cls: '', t: 'Extrato emitido há ' + txtDias + ' (' + d + '). A margem pode ter mudado. Confirme no sistema antes de oferecer.', curto: 'Extrato emitido há ' + txtDias + ': confirmar no sistema.' };
+    return { cls: 'red', t: 'Extrato antigo: emitido há ' + txtDias + ' (' + d + '). Peça um extrato atualizado antes de oferecer.', curto: 'Extrato antigo (há ' + txtDias + '): pedir extrato atualizado.' };
+  }
+
+  // Aviso de leitura por imagem: extrato lido por OCR e documento x cálculo com diferença acima de R$ 5,00.
+  var AVISO_OCR = 'Extrato lido como imagem: confira os valores no documento antes de oferecer.';
+  function avisoOcr(mods) {
+    if (!/OCR/.test(el.dMethod.textContent || '')) return false;
+    return (mods || []).some(function (m) { return m.doc != null && m.calc != null && Math.abs(r2(m.doc - m.calc)) > 5; });
+  }
+
+  // Classe do card: verde com saldo > 0, valor vermelho se negativo, neutro se zero (ou benefício INSS bloqueado).
+  function classeCard(val, bloqueado) {
+    if (val == null) return '';
+    if (val < 0) return ' neg';
+    if (bloqueado || val <= 0) return '';
+    return ' on';
+  }
+
+  // Cartões ativos no SIAPE: rubricas "AMORT CARTAO CREDITO ..." (Cartão) e "AMORT CARTAO BENEFICIO ..." (Cartão benefício).
+  // Leitura separada, só para o aviso de cartão ativo; não entra em nenhum cálculo.
+  function lerCartoesSiape(text) {
+    var out = { car: [], ben: [] };
+    String(text).split('\n').forEach(function (raw) {
+      var m = norm(raw).match(/amort\.?\s+cartao\s+(?:de\s+)?(credito|beneficio)\s*-?\s*(.*)$/);
+      if (!m) return;
+      var banco = m[2].split(/\s+\d/)[0].replace(/[\s-]+$/, '').trim().toUpperCase() || 'banco não identificado';
+      var k = m[1] === 'credito' ? 'car' : 'ben';
+      if (out[k].indexOf(banco) < 0) out[k].push(banco);
+    });
+    return out;
+  }
+  // Aviso de cartão ativo: saldo > 0 na modalidade de cartão E contrato ativo nessa mesma modalidade.
+  function avisosCartaoAtivo(info) {
+    var lista = [], mapa;
+    if (info.kind === 'inss') {
+      if (!inss || !inss.ctr) return lista;
+      var bancos = function (k) {
+        var b = [];
+        inss.ctr.forEach(function (c) { if (c.kind === k && c.sit === 'Ativo') { var n = c.bank || 'banco não identificado'; if (b.indexOf(n) < 0) b.push(n); } });
+        return b;
+      };
+      mapa = [[1, 'Cartão RMC', bancos('rmc')], [2, 'Cartão benefício RCC', bancos('rcc')]];
+    } else {
+      var cs = lerCartoesSiape(el.out.value);
+      mapa = [[1, 'Cartão', cs.car], [2, 'Cartão benefício', cs.ben]];
+    }
+    mapa.forEach(function (x) {
+      var m = info.mods && info.mods[x[0]];
+      if (!m || m.val == null || !(m.val > 0) || !x[2].length) return;
+      lista.push({ cls: '', t: x[1] + ' — Cliente já possui cartão ativo nesta modalidade (' + x[2].join(', ') + '). O saldo de ' + brl(m.val) + ' pode não estar disponível para um novo cartão. Confirme no sistema.' });
+    });
+    return lista;
+  }
+
+  // Chamada no fim de renderInssHero / renderSiapeHero: espécie (INSS), caixa única "Pontos de atenção",
+  // Copiar resumo e Novo cliente.
+  function finalizarResultado(hb, info) {
+    var text = el.out.value, emi = lerEmissao(text, info.kind), val = avisoValidade(emi);
+    var pontos = (info.pontos || []).slice();
+    // Espécie do benefício (INSS)
+    if (info.kind === 'inss' && inss && inss.fields.especie) {
+      var esp = inss.fields.especie.value;
+      if (esp != null && /^\d+$/.test(String(esp).trim())) {
+        var e = parseInt(esp, 10), desc = inss.fields.desc && inss.fields.desc.value;
+        var pe = h('p', 'especie', 'Espécie ' + e + (desc ? ' — ' + desc : ''));
+        hb.insertBefore(pe, hb.children[1] || null);
+        var c = inCfg();
+        if (c.bpcEspecies.indexOf(e) >= 0) pontos.push({ cls: '', t: 'Benefício BPC/LOAS (espécie ' + e + '): regra diferente — ' + pct(c.bpc.emp) + ' empréstimo + ' + pct(c.bpc.car) + ' cartão (só RMC ou RCC).' });
+      }
+    }
+    avisosCartaoAtivo(info).forEach(function (a) { pontos.push(a); });
+    if (val) pontos.push({ cls: val.cls, t: val.t });
+    // Ordem: vermelho, amarelo, cinza.
+    var peso = { red: 0, '': 1, gray: 2 };
+    pontos = pontos.map(function (p, i) { return { p: p, i: i }; })
+      .sort(function (a, b) { return (peso[a.p.cls || ''] - peso[b.p.cls || '']) || (a.i - b.i); })
+      .map(function (x) { return x.p; });
+    if (info.others > 0) pontos.push({ cls: 'gray', t: 'Há ' + info.others + ' outro(s) aviso(s) em Ver detalhes.', soTela: true });
+    if (pontos.length) {
+      var box = h('div', 'pontos'), ul = h('ul', 'avisos');
+      box.appendChild(h('h4', null, 'Pontos de atenção'));
+      pontos.forEach(function (a) { ul.appendChild(h('li', a.cls || null, '⚠ ' + a.t)); });
+      box.appendChild(ul); hb.appendChild(box);
+    }
+    // Botões
+    var act = h('div', 'actions'), bCop = h('button', 'primary', 'Copiar resumo'), bNovo = h('button', null, 'Novo cliente');
+    bCop.type = 'button'; bNovo.type = 'button';
+    bCop.addEventListener('click', function () { copiarResumo(montarResumo(info, emi, pontos), bCop, hb); });
+    bNovo.addEventListener('click', novoCliente);
+    act.appendChild(bCop); act.appendChild(bNovo); hb.appendChild(act);
+  }
+
+  // Resumo para WhatsApp (sem nome, CPF ou nº de benefício). Usa os mesmos textos da caixa "Pontos de atenção".
+  function montarResumo(info, emi, pontos) {
+    var nomes = info.kind === 'inss' ? ['Empréstimo', 'Cartão RMC', 'Cartão Benefício RCC'] : ['Empréstimo', 'Cartão', 'Cartão Benefício'];
+    var t = 'Margem ' + (info.kind === 'inss' ? 'INSS' : 'SIAPE') + ' disponível: ';
+    if (info.mods && info.mods.length) {
+      t += info.mods.map(function (m, i) { return (nomes[i] || m.label) + ' ' + (m.val == null ? 'não lido' : brl(m.val)); }).join(' | ') + '.';
+    } else t += 'não foi possível calcular.';
+    t += emi ? ' Extrato de ' + fmtData(emi) + '.' : ' Data do extrato não identificada.';
+    var lst = (pontos || []).filter(function (p) { return !p.soTela; }).map(function (p) { return '• ' + p.t; });
+    if (lst.length) t += '\nPontos de atenção:\n' + lst.join('\n');
+    return t;
+  }
+  function copiarResumo(texto, btn, hb) {
+    function feito() {
+      var orig = 'Copiar resumo'; btn.textContent = 'Copiado!';
+      setTimeout(function () { btn.textContent = orig; }, 3000);
+    }
+    function manual() {
+      var ta = hb.querySelector('textarea.copia');
+      if (!ta) { ta = h('textarea', 'copia'); ta.rows = 3; ta.readOnly = true; hb.appendChild(ta); }
+      ta.value = texto; ta.focus(); ta.select();
+      setStatus('Não foi possível copiar automaticamente. O resumo está selecionado: aperte Ctrl+C para copiar.', 'warn');
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(feito, function () {
+          try { var ta2 = h('textarea'); ta2.value = texto; ta2.style.position = 'fixed'; ta2.style.opacity = '0'; document.body.appendChild(ta2); ta2.select(); var ok = document.execCommand('copy'); document.body.removeChild(ta2); if (ok) feito(); else manual(); } catch (e) { manual(); }
+        });
+      } else {
+        var ta3 = h('textarea'); ta3.value = texto; ta3.style.position = 'fixed'; ta3.style.opacity = '0'; document.body.appendChild(ta3); ta3.select();
+        var ok3 = document.execCommand('copy'); document.body.removeChild(ta3);
+        if (ok3) feito(); else manual();
+      }
+    } catch (e) { manual(); }
+  }
+
+  // ETAPA C — Novo cliente: limpa arquivo, texto, resultados e avisos. Regras ficam como estão.
+  function novoCliente() {
+    if (state.busy) return;
+    clearAll(false);
+    $('tipoEscolha').hidden = true;
+    $('detTec').open = false;
+    window.scrollTo(0, 0);
+  }
+
+  // ETAPA H — Detecção automática INSS/SIAPE pelo texto lido.
+  function detectarTipo(text) {
+    var t = norm(text), a = 0, b = 0;
+    [[/instituto nacional do seguro social/, 3], [/\binss\b/, 1], [/margem consignavel/, 2], [/\brmc\b/, 1], [/\brcc\b/, 1], [/beneficio\s*:/, 1], [/emprestimo consignado/, 2]]
+      .forEach(function (p) { if (p[0].test(t)) a += p[1]; });
+    [[/\bsiape\b/, 3], [/extrato de consignacoes vigentes/, 3], [/bruta compulsoria/, 2], [/facultativa/, 1], [/total cartao de beneficio/, 1]]
+      .forEach(function (p) { if (p[0].test(t)) b += p[1]; });
+    if (a >= 3 && a > 2 * b) return 'inss';
+    if (b >= 3 && b > 2 * a) return 'siape';
+    return null;
+  }
+  function irPara(id) { var s = $(id); if (s && s.scrollIntoView) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  function rodarTipo(tipo, auto) {
+    $('tipoEscolha').hidden = true;
+    if (tipo === 'inss') { analyzeInss(); irPara('t-inss'); }
+    else { analyzeSiape(); irPara('t-siape'); }
+    if (auto) setStatus('Extrato identificado como ' + (tipo === 'inss' ? 'INSS' : 'SIAPE') + ' (automático). Confira o resultado abaixo.', 'ok');
+  }
+  function detectarEAnalisar() {
+    try {
+      var tipo = detectarTipo(el.out.value);
+      if (tipo) rodarTipo(tipo, true);
+      else {
+        $('tipoEscolha').hidden = false;
+        setStatus('Leitura concluída, mas não consegui identificar se o extrato é INSS ou SIAPE. Escolha abaixo.', 'warn');
+      }
+    } catch (e) {
+      setStatus('Leitura concluída. A identificação automática falhou: use os botões "Identificar margem INSS" ou "SIAPE".', 'warn');
+    }
+  }
+
+  (function initExtras() {
+    // Validade (salva no navegador)
+    function preencher(o) { $('vaOk').value = o.ok; $('vaWarn').value = o.warn; }
+    preencher(CONFIG.validade);
+    try {
+      var s = localStorage.getItem(CONFIG.validade.storageKey);
+      if (s) {
+        var o = JSON.parse(s);
+        if (o && typeof o === 'object') {
+          preencher({ ok: o.ok != null ? o.ok : CONFIG.validade.ok, warn: o.warn != null ? o.warn : CONFIG.validade.warn });
+          $('vaMsg').textContent = 'Limites carregados do que foi salvo neste navegador.';
+        }
+      }
+    } catch (e) {}
+    function reRender() { renderResults(); renderInssResults(); }
+    ['vaOk', 'vaWarn'].forEach(function (id) {
+      $(id).addEventListener('change', function () {
+        var c = valCfg();
+        try { localStorage.setItem(CONFIG.validade.storageKey, JSON.stringify({ ok: $('vaOk').value, warn: $('vaWarn').value })); $('vaMsg').textContent = c.warn < c.ok ? 'Atenção: o limite amarelo está menor que o "sem aviso".' : 'Limites salvos neste navegador.'; }
+        catch (e) { $('vaMsg').textContent = 'Não foi possível salvar neste navegador. Os limites valem até fechar a página.'; }
+        reRender();
+      });
+    });
+    $('vaReset').addEventListener('click', function () {
+      try { localStorage.removeItem(CONFIG.validade.storageKey); } catch (e) {}
+      preencher(CONFIG.validade); $('vaMsg').textContent = 'Limites restaurados para o padrão.'; reRender();
+    });
+    // Novo cliente e escolha manual do tipo
+    $('btnNovo').addEventListener('click', novoCliente);
+    $('escInss').addEventListener('click', function () { rodarTipo('inss', false); });
+    $('escSiape').addEventListener('click', function () { rodarTipo('siape', false); });
+    el.input.addEventListener('change', function () { $('tipoEscolha').hidden = true; });
+    // ETAPA G — Rodapé com a versão
+    $('rodape').textContent = 'Versão ' + CONFIG.versao.num + ' — atualizado em ' + CONFIG.versao.data;
+  })();
+
   // ---------- Limpar ----------
   function clearAll(keepStatus) {
     state.file = null; state.kind = null; state.busy = false;
